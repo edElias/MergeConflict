@@ -30,16 +30,8 @@ require_once __DIR__ . '/includes/db.php';
 require_once __DIR__ . '/includes/expected_inflow_data.php';
 
 
-$stmt = $pdo->query(
-    "SELECT e.id, e.source, e.amount,
-            e.expected_date, e.status,
-            f.name AS fund_name
-     FROM expected_inflows e
-     JOIN funds f ON e.fund_id = f.id
-     ORDER BY e.expected_date ASC, e.id ASC"
-);
-
-$inflows = $stmt->fetchAll(PDO::FETCH_ASSOC);
+// MER-59: Active funds only, like the commitments list and the totals.
+$inflows = getExpectedInflows($pdo);
 
 
 

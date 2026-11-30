@@ -200,3 +200,27 @@ Schema version 8 adds no new columns: it re-applies MER-38's `expected_inflows`
 ```powershell
 php tests/planning_edit_test.php
 ```
+
+## Planning records in the financial model (MER-59)
+
+Commitments and expected inflows are plans, not cash. A fund's balance still comes
+only from its opening balance and posted transactions (FIN-01).
+
+- A fund's **committed** amount is calculated: the total of its **Planned**
+  commitments (`fund_committed_sql()` in `includes/fund_balance.php`). The dashboard,
+  Funds page, and fund pages all use it, and uncommitted = balance - committed.
+  Completed and Cancelled commitments don't count. The stored
+  `funds.committed_funds` value is no longer used.
+- Only Planned commitments and Expected inflows count in the 30-day totals.
+- Every planning record must point at an existing fund (database foreign key), and
+  new or edited records must use an active fund. The Inflows & Commitments list
+  shows records on active funds only, like its totals; records on archived funds
+  stay stored and appear on that fund's page.
+
+Re-run `php scripts/init_db.php` once after pulling if a fund shows less committed
+than before: older databases may have a stored committed amount with no commitment
+records behind it, and the script adds the sample commitments that match it.
+
+```powershell
+php tests/planning_model_test.php
+```

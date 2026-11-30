@@ -14,6 +14,17 @@ function fund_balance_sql(string $alias = 'f'): string
     ), 0))";
 }
 
+// MER-59: SQL for the committed amount of the fund aliased as $alias: the total of its
+// Planned commitments. Completed and Cancelled commitments no longer hold cash back.
+// Like expected inflows, commitments never change the cash balance above.
+function fund_committed_sql(string $alias = 'f'): string
+{
+    return "COALESCE((
+        SELECT SUM(c.amount) FROM commitments c
+        WHERE c.fund_id = $alias.id AND c.status = 'Planned'
+    ), 0)";
+}
+
 // The balance date to use: the one given, or today.
 function balance_date(?string $asOf): string
 {

@@ -22,3 +22,16 @@ function getExpectedInflowsTotal(
 
     return (float) $stmt->fetchColumn();
 }
+
+// MER-59: Expected inflows on active funds, earliest first, matching getCommitments()
+// and the totals above. Records on archived funds stay stored but aren't listed.
+function getExpectedInflows(PDO $pdo): array
+{
+    return $pdo->query("
+        SELECT e.id, e.source, e.amount, e.expected_date, e.status, f.name AS fund_name
+        FROM expected_inflows e
+        JOIN funds f ON f.id = e.fund_id
+        WHERE f.is_active = 1
+        ORDER BY e.expected_date, e.id
+    ")->fetchAll(PDO::FETCH_ASSOC);
+}

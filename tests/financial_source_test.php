@@ -105,12 +105,12 @@ try {
         'Uncommitted = total cash - committed');
     check(same((float) funds_page($pdo)[$restricted]['committed'], 3000), "The fund's committed amount shows on the Funds page");
 
-    // The stored committed amount matches each fund's list of commitments.
-    $mismatch = $pdo->query('SELECT f.name FROM funds f
-        WHERE ABS(f.committed_funds - COALESCE((SELECT SUM(c.amount) FROM commitments c WHERE c.fund_id = f.id), 0)) > 0.005')
-        ->fetchAll(PDO::FETCH_COLUMN);
-    check($mismatch === [], 'Every fund\'s committed amount equals the sum of its commitments'
-        . ($mismatch ? ' (differs: ' . implode(', ', $mismatch) . ')' : ''));
+    // Each fund's committed amount matches its list of Planned commitments (MER-59).
+    $planned = $pdo->query("SELECT fund_id, SUM(amount) FROM commitments WHERE status = 'Planned' GROUP BY fund_id")
+        ->fetchAll(PDO::FETCH_KEY_PAIR);
+    $mismatch = array_filter(funds_page($pdo), fn($f) => !same((float) $f['committed'], (float) ($planned[$f['id']] ?? 0)));
+    check($mismatch === [], 'Every fund\'s committed amount equals the sum of its Planned commitments'
+        . ($mismatch ? ' (differs: ' . implode(', ', array_column($mismatch, 'name')) . ')' : ''));
 } catch (Throwable $e) {
     $failed++;
     echo 'FAIL: ' . $e->getMessage() . PHP_EOL;
