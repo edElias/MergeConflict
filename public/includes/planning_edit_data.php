@@ -2,9 +2,8 @@
 // PLAN-03: Validate and save edits to an existing commitment or expected inflow: its
 // name, amount, date, fund, description, and status. Only the planning record changes;
 // posted transactions are never created or touched.
-// A commitment counts toward its fund's committed_funds while it is Planned (PLAN-01
-// adds it on create), so an edit moves that amount to match: onto the new fund, at the
-// new amount, or off entirely once the commitment is Completed or Cancelled.
+// A commitment counts toward its fund's committed total while it is Planned; that total
+// is calculated from the records (MER-59), so it follows an edit on its own.
 
 require_once __DIR__ . '/commitment_data.php';
 
@@ -115,46 +114,22 @@ function planning_errors(PDO $pdo, string $type, array $record, array $input): a
     return $errors;
 }
 
-// Saves already-validated values to the existing record. For a commitment, its fund's
-// committed total is adjusted in the same database transaction.
+// Saves already-validated values to the existing record.
 function update_planning_record(PDO $pdo, string $type, array $record, array $input): void
 {
     $t = PLANNING_TYPES[$type];
-    $ownTransaction = !$pdo->inTransaction();
-    if ($ownTransaction) {
-        $pdo->beginTransaction();
-    }
-
-    try {
-        $stmt = $pdo->prepare("UPDATE {$t['table']}
-            SET {$t['name']} = ?, amount = ?, {$t['date']} = ?, fund_id = ?, description = ?, status = ?
-            WHERE id = ?");
-        $stmt->execute([
-            $input['name'],
-            (float) $input['amount'],
-            $input['date'],
-            (int) $input['fund_id'],
-            $input['description'],
-            $input['status'],
-            (int) $record['id'],
-        ]);
-
-        if ($type === 'commitment') {
-            // Add before subtracting, so a same-fund change never dips below zero midway.
-            $adjust = $pdo->prepare('UPDATE funds SET committed_funds = committed_funds + ? WHERE id = ?');
-            $adjust->execute([committed_amount($input), (int) $input['fund_id']]);
-            $adjust->execute([-committed_amount($record), (int) $record['fund_id']]);
-        }
-
-        if ($ownTransaction) {
-            $pdo->commit();
-        }
-    } catch (Throwable $e) {
-        if ($ownTransaction) {
-            $pdo->rollBack();
-        }
-        throw $e;
-    }
+    $stmt = $pdo->prepare("UPDATE {$t['table']}
+        SET {$t['name']} = ?, amount = ?, {$t['date']} = ?, fund_id = ?, description = ?, status = ?
+        WHERE id = ?");
+    $stmt->execute([
+        $input['name'],
+        (float) $input['amount'],
+        $input['date'],
+        (int) $input['fund_id'],
+        $input['description'],
+        $input['status'],
+        (int) $record['id'],
+    ]);
 }
 
 // How much of a commitment counts toward its fund's committed total.

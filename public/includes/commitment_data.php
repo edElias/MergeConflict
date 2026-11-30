@@ -1,8 +1,8 @@
 <?php
 // PLAN-01: Validate, save, and list commitments.
-// A commitment's due date is stored in commitments.commitment_date. Saving one also
-// adds its amount to the fund's committed_funds, which is the figure the dashboard,
-// Funds page, and fund details already show.
+// A commitment's due date is stored in commitments.commitment_date. While it is Planned,
+// its amount counts in the fund's committed total that the dashboard, Funds page, and
+// fund details show (MER-59, fund_committed_sql()).
 
 require_once __DIR__ . '/fund_summary_data.php';
 require_once __DIR__ . '/format.php';
@@ -47,7 +47,7 @@ function commitment_errors(PDO $pdo, array $input): array
     if ($fund === null || !(int) $fund['is_active']) {
         $errors['fund_id'] = 'Choose an active fund.';
     } elseif ($amountValid) {
-        // funds.committed_funds can never exceed the fund's cash.
+        // A fund's Planned commitments can't exceed its cash.
         $uncommitted = (float) $fund['current_balance'] - (float) $fund['committed'];
         if ((float) $input['amount'] > $uncommitted) {
             $errors['amount'] = $fund['name'] . ' has only ' . format_currency($uncommitted) . ' uncommitted.';
@@ -61,42 +61,21 @@ function commitment_errors(PDO $pdo, array $input): array
     return $errors;
 }
 
-// Saves already-validated values as a Planned commitment and adds the amount to the
-// fund's committed total. Both changes happen together or not at all. Returns the new id.
+// Saves already-validated values as a Planned commitment. Returns the new id.
 function create_commitment(PDO $pdo, array $input): int
 {
-    $ownTransaction = !$pdo->inTransaction();
-    if ($ownTransaction) {
-        $pdo->beginTransaction();
-    }
-
-    try {
-        $stmt = $pdo->prepare(
-            "INSERT INTO commitments (fund_id, name, amount, commitment_date, description, status)
-             VALUES (?, ?, ?, ?, ?, 'Planned')"
-        );
-        $stmt->execute([
-            (int) $input['fund_id'],
-            $input['name'],
-            (float) $input['amount'],
-            $input['due_date'],
-            $input['description'],
-        ]);
-        $id = (int) $pdo->lastInsertId();
-
-        $stmt = $pdo->prepare('UPDATE funds SET committed_funds = committed_funds + ? WHERE id = ?');
-        $stmt->execute([(float) $input['amount'], (int) $input['fund_id']]);
-
-        if ($ownTransaction) {
-            $pdo->commit();
-        }
-        return $id;
-    } catch (Throwable $e) {
-        if ($ownTransaction) {
-            $pdo->rollBack();
-        }
-        throw $e;
-    }
+    $stmt = $pdo->prepare(
+        "INSERT INTO commitments (fund_id, name, amount, commitment_date, description, status)
+         VALUES (?, ?, ?, ?, ?, 'Planned')"
+    );
+    $stmt->execute([
+        (int) $input['fund_id'],
+        $input['name'],
+        (float) $input['amount'],
+        $input['due_date'],
+        $input['description'],
+    ]);
+    return (int) $pdo->lastInsertId();
 }
 
 // Commitments on active funds, earliest due date first.
