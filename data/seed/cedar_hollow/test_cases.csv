@@ -1,0 +1,20 @@
+source_record_id,transaction_date,fund_id,transaction_type,amount,category,description
+CH-DUP-0001,2026-08-10,PRK,inflow,250.00,Rentals,"Valid row, first copy"
+CH-DUP-0001,2026-08-10,PRK,inflow,250.00,Rentals,"Valid row, first copy"
+CH-GEN-0001,2026-07-02,GEN,inflow,182400.00,Property taxes,County property tax distribution
+,2026-08-10,GEN,inflow,100.00,Fees and permits,Missing source record ID
+CH-BAD-0001,2026-02-30,GEN,inflow,100.00,Fees and permits,Impossible calendar date
+CH-BAD-0002,09/14/2026,GEN,inflow,100.00,Fees and permits,Date not in YYYY-MM-DD form
+CH-BAD-0003,2026-06-15,GRT,inflow,100.00,Grants,Dated before the fund's opening balance date
+CH-BAD-0004,2099-01-15,GEN,inflow,100.00,Fees and permits,Dated in the future
+CH-BAD-0005,2026-08-10,XYZ,inflow,100.00,Fees and permits,Unknown fund identifier
+CH-BAD-0006,2026-08-10,,inflow,100.00,Fees and permits,Missing fund identifier
+CH-BAD-0007,2026-08-10,GEN,commitment,100.00,Fees and permits,Planning record type is not a transaction type
+CH-BAD-0008,2026-08-10,GEN,,100.00,Fees and permits,Missing transaction type
+CH-BAD-0009,2026-08-10,GEN,inflow,0.00,Fees and permits,Zero amount
+CH-BAD-0010,2026-08-10,GEN,outflow,-250.00,Supplies,Negative amount (the type carries the sign)
+CH-BAD-0011,2026-08-10,GEN,inflow,"1,250.00",Fees and permits,Thousands separator in the amount
+CH-BAD-0012,2026-08-10,GEN,inflow,12.345,Fees and permits,More than two decimal places
+CH-BAD-0013,2026-08-10,GEN,inflow,100.00,,Missing category
+CH-BAD-0014,2026-08-10,GEN,inflow,100.00,Fees and permits,
+CH-BAD-0015,2026-08-10,GEN,inflow,100.00
