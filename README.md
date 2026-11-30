@@ -178,3 +178,25 @@ page.
 ```powershell
 php tests/financial_source_test.php
 ```
+
+## Edit planning records (PLAN-03)
+
+Each row on **Inflows & Commitments** has an **Edit** link that opens
+`planning_edit.php?type=commitment|inflow&id=…`. The name, amount, date, fund,
+description, and status can be changed; the existing record is updated in place.
+
+- Commitment statuses are Planned, Completed, and Cancelled; inflow statuses are
+  Expected, Received, and Cancelled. Only Planned commitments and Expected inflows
+  count in the 30-day totals on the Inflows, fund, and Forecast pages.
+- A commitment counts toward its fund's committed total while it is Planned, so
+  changing its amount, fund, or status adjusts that total (and the dashboard).
+  As on create, a commitment can't grow past the fund's uncommitted cash.
+- Editing never creates or changes a posted transaction, and balances don't change.
+- Records on archived funds are read-only until the fund is reactivated.
+
+Schema version 8 adds no new columns: it re-applies MER-38's `expected_inflows`
+`source` and `status` columns, which databases already at version 7 never received.
+
+```powershell
+php tests/planning_edit_test.php
+```

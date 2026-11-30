@@ -111,15 +111,16 @@ function getCommitments(PDO $pdo): array
     ')->fetchAll(PDO::FETCH_ASSOC);
 }
 
-// Total of commitments on active funds that fall due from today through the next 30 days.
+// Total of Planned commitments on active funds that fall due from today through the next
+// 30 days. Completed and Cancelled ones no longer count (PLAN-03).
 function getCommitmentsDueTotal(PDO $pdo): float
 {
-    $stmt = $pdo->prepare('
+    $stmt = $pdo->prepare("
         SELECT COALESCE(SUM(c.amount), 0)
         FROM commitments c
         JOIN funds f ON f.id = c.fund_id
-        WHERE f.is_active = 1 AND c.commitment_date BETWEEN ? AND ?
-    ');
+        WHERE f.is_active = 1 AND c.status = 'Planned' AND c.commitment_date BETWEEN ? AND ?
+    ");
     $stmt->execute([date('Y-m-d'), date('Y-m-d', strtotime('+30 days'))]);
     return (float) $stmt->fetchColumn();
 }

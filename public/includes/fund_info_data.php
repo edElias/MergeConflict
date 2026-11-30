@@ -5,19 +5,20 @@
 
 const PLANNING_WINDOW_DAYS = 30;
 
-// ['expected_inflows' => float, 'expected_outflows' => float] due in the window.
+// ['expected_inflows' => float, 'expected_outflows' => float] due in the window. Only
+// Expected inflows and Planned commitments count (PLAN-03).
 function getFundPlanningTotals(PDO $pdo, int $id, int $days = PLANNING_WINDOW_DAYS): array
 {
     $from = date('Y-m-d');
     $to = date('Y-m-d', strtotime("+$days days"));
 
-    $stmt = $pdo->prepare('
+    $stmt = $pdo->prepare("
         SELECT
             (SELECT COALESCE(SUM(amount), 0) FROM expected_inflows
-             WHERE fund_id = :id AND expected_date BETWEEN :from AND :to) AS expected_inflows,
+             WHERE fund_id = :id AND status = 'Expected' AND expected_date BETWEEN :from AND :to) AS expected_inflows,
             (SELECT COALESCE(SUM(amount), 0) FROM commitments
-             WHERE fund_id = :id AND commitment_date BETWEEN :from AND :to) AS expected_outflows
-    ');
+             WHERE fund_id = :id AND status = 'Planned' AND commitment_date BETWEEN :from AND :to) AS expected_outflows
+    ");
     $stmt->execute(['id' => $id, 'from' => $from, 'to' => $to]);
     $row = $stmt->fetch(PDO::FETCH_ASSOC);
 
