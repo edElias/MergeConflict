@@ -1,8 +1,10 @@
 <?php
-// MER-61: Provisional CivicFunds data contract (v0.1) for seed and simulated posted
-// transactions, pending the approved contract (MER-60). Field rules match manual
-// transaction entry (TRANS-07, public/includes/transaction_data.php), so an importer
-// (TRANS-06) can apply the same ones. See data/seed/cedar_hollow/README.md.
+// MER-61: CivicFunds data contract (v0.2) for seed and simulated posted transactions.
+// v0.2 applies the MER-60 answers (2026-11-30): duplicates are a source record ID seen
+// before from the same import source, and categories come from a controlled list.
+// Other field rules match manual transaction entry (TRANS-07,
+// public/includes/transaction_data.php), so an importer (TRANS-06) can apply the same
+// ones. See data/seed/cedar_hollow/README.md.
 
 require_once __DIR__ . '/../public/includes/transaction_data.php';
 
@@ -10,6 +12,14 @@ const SEED_FUND_COLUMNS = ['fund_id', 'fund_name', 'opening_balance', 'opening_b
 const SEED_TRANSACTION_COLUMNS = [
     'source_record_id', 'transaction_date', 'fund_id', 'transaction_type', 'amount', 'category', 'description',
 ];
+const SEED_CATEGORIES = [
+    'Bond proceeds', 'Capital improvements', 'Charges for services', 'Contracted services',
+    'Engineering services', 'Fees and permits', 'Grant program costs', 'Grants', 'Intergovernmental',
+    'Payroll', 'Property taxes', 'Rentals', 'Repairs and maintenance', 'Sales taxes', 'Supplies',
+    'Transfers in', 'Transfers out', 'Treatment chemicals', 'Utilities', 'Utility charges',
+];
+// The import source for the Cedar Hollow files: the name given when they're imported.
+const SEED_SOURCE = 'cedar-hollow-seed';
 
 // Reads a CSV file into its header and rows. Each row maps column name => trimmed value,
 // plus '_line' (its line in the file) and '_fields' (how many fields it had).
@@ -88,10 +98,11 @@ function seed_fund_errors(array $rows): array
 }
 
 // Field errors for transaction rows, keyed by line. Empty when every row is accepted.
-// $funds maps fund_id => opening balance date. $imported holds the source record IDs
-// already imported; each accepted row's ID is added, so a later row reusing it is a
-// duplicate. Dates after $today (default: today) are rejected.
-function seed_transaction_errors(array $rows, array $funds, array &$imported, ?string $today = null): array
+// $funds maps fund_id => opening balance date. $source names where the rows come from.
+// $imported holds [source => [source_record_id => true]] already imported; each accepted
+// row is added, so a later row with the same source and ID is a duplicate. The same ID
+// from a different source is not. Dates after $today (default: today) are rejected.
+function seed_transaction_errors(array $rows, array $funds, string $source, array &$imported, ?string $today = null): array
 {
     $today ??= date('Y-m-d');
     $rejected = [];
@@ -108,8 +119,8 @@ function seed_transaction_errors(array $rows, array $funds, array &$imported, ?s
             $errors['source_record_id'] = 'Enter a source record ID.';
         } elseif (!preg_match('/^[A-Za-z0-9-]{1,40}$/', $id)) {
             $errors['source_record_id'] = 'Use up to 40 letters, digits, and hyphens.';
-        } elseif (isset($imported[$id])) {
-            $errors['source_record_id'] = "Duplicate source record: $id was already imported or appears earlier in this file.";
+        } elseif (isset($imported[$source][$id])) {
+            $errors['source_record_id'] = "Duplicate source record: $id from $source was already imported or appears earlier in this file.";
         }
 
         $fund = $row['fund_id'];
@@ -136,18 +147,22 @@ function seed_transaction_errors(array $rows, array $funds, array &$imported, ?s
             $errors['amount'] = 'Use an amount greater than 0 with up to 2 decimals and no symbols, like 1250.00.';
         }
 
-        foreach (['category' => TRANSACTION_CATEGORY_MAX, 'description' => TRANSACTION_DESCRIPTION_MAX] as $field => $max) {
-            if ($row[$field] === '') {
-                $errors[$field] = "Enter a $field.";
-            } elseif (mb_strlen($row[$field]) > $max) {
-                $errors[$field] = "Use $max characters or fewer.";
-            }
+        if ($row['category'] === '') {
+            $errors['category'] = 'Enter a category.';
+        } elseif (!in_array($row['category'], SEED_CATEGORIES, true)) {
+            $errors['category'] = 'Use a category from the controlled list (data/seed/cedar_hollow/README.md).';
+        }
+
+        if ($row['description'] === '') {
+            $errors['description'] = 'Enter a description.';
+        } elseif (mb_strlen($row['description']) > TRANSACTION_DESCRIPTION_MAX) {
+            $errors['description'] = 'Use ' . TRANSACTION_DESCRIPTION_MAX . ' characters or fewer.';
         }
 
         if ($errors) {
             $rejected[$row['_line']] = $errors;
         } else {
-            $imported[$id] = true;
+            $imported[$source][$id] = true;
         }
     }
 

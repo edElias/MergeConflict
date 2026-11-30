@@ -202,9 +202,9 @@ php tests/financial_source_test.php
 ## Cedar Hollow seed dataset (MER-61)
 
 `data/seed/cedar_hollow/` holds a small development dataset of posted transactions
-across the six FUND-02 funds, with expected balances, test rows for duplicate and
-invalid-record handling, and a **provisional** data contract pending MER-60. Its
-README lists the issues found before the full simulation.
+across the six FUND-02 funds, with expected balances, a 15-row importer sample,
+test rows for duplicate and invalid-record handling, and the data contract (v0.2,
+confirmed with MER-60). Its README lists the issues found before the full simulation.
 
 ```powershell
 php scripts/validate_seed.php data/seed/cedar_hollow/transactions.csv

@@ -4,10 +4,16 @@ A small development dataset for the fictional city of Cedar Hollow. Use it to ch
 the import path, balance calculations, fund identifiers, transaction fields, and
 data-quality rules before generating the full historical simulation.
 
-> **Provisional.** The approved simulation/ML data contract is still open (OD-04,
-> MER-60). The contract below is a v0.1 draft based on TRANS-06 and the current
-> `transactions` table. It is offered as input to MER-60, not as the approved version.
-> The records are hand-built examples, not simulation output.
+> **Contract v0.2.** ED (MER-60) confirmed on 2026-11-30:
+> - the seven columns and their order
+> - the fund codes
+> - positive amounts, with the type giving the direction
+> - duplicates are judged by `source_record_id` plus the import source
+> - categories come from a controlled list
+>
+> Still open: future-dated imports, how to mark transfers, and where to store the source
+> and record ID (issues 6, 9, 10). The records are hand-built examples, not simulation
+> output.
 
 | File | What it is |
 |---|---|
@@ -15,17 +21,21 @@ data-quality rules before generating the full historical simulation.
 | `transactions.csv` | 57 posted transactions, 2026-07-01 to 2026-09-30 |
 | `expected_balances.csv` | Each fund's inflows, outflows, and balance on 2026-09-30, for checking an import |
 | `test_cases.csv` | Rows that test duplicate and invalid-record handling (see below) |
+| `importer_sample.csv` | 15 records across all six funds for a first importer test. Lines 5 and 6 are two identical shelter rentals with different source record IDs: both are real and both must be accepted |
 
 ## Check it
 
 ```
 php scripts/validate_seed.php data/seed/cedar_hollow/transactions.csv
 php scripts/validate_seed.php data/seed/cedar_hollow/test_cases.csv --after=data/seed/cedar_hollow/transactions.csv
+php scripts/validate_seed.php data/seed/cedar_hollow/importer_sample.csv
 php tests/cedar_hollow_seed_test.php
 ```
 
 - The validator lists each rejected row with its reasons, then each fund's totals.
   Nothing is written to the database.
+- `--source=<name>` sets the import source; the default is `cedar-hollow-seed`.
+  `--after=<file>` treats that file as already imported from the same source.
 - The test also loads the dataset into `data/app.sqlite` inside a transaction that is
   rolled back. It checks that the rows appear on the Transactions and fund pages,
   count in balances and the dashboard, and leave commitments and expected inflows
@@ -33,7 +43,7 @@ php tests/cedar_hollow_seed_test.php
 - The contract rules live in `scripts/seed_contract.php`, so the TRANS-06 importer
   (MER-56) can reuse them.
 
-## Data contract v0.1 (provisional)
+## Data contract v0.2
 
 **File rules:**
 - CSV, UTF-8, comma-separated.
@@ -60,12 +70,24 @@ php tests/cedar_hollow_seed_test.php
 | `fund_id` | A `fund_id` from `funds.csv` |
 | `transaction_type` | `inflow` or `outflow` (lowercase) |
 | `amount` | Greater than 0, up to 2 decimals, digits only. No `$`, commas, or minus sign: the type gives the direction |
-| `category` | Required, up to 100 characters (same as manual entry, TRANS-07) |
+| `category` | Required, and exactly one of the controlled categories below |
 | `description` | Required, up to 500 characters (same as manual entry) |
 
-**Duplicates.** A row is rejected if its `source_record_id` was already imported or
-appears earlier in the same file. Importing the same file twice therefore rejects
-every row the second time.
+**Categories (controlled list).** Bond proceeds, Capital improvements, Charges for
+services, Contracted services, Engineering services, Fees and permits, Grant program
+costs, Grants, Intergovernmental, Payroll, Property taxes, Rentals, Repairs and
+maintenance, Sales taxes, Supplies, Transfers in, Transfers out, Treatment chemicals,
+Utilities, Utility charges. The list is in `SEED_CATEGORIES` in
+`scripts/seed_contract.php`; change it there.
+
+**Duplicates.** The import source is the name given when a file is imported. It isn't
+a column: the seed files use `cedar-hollow-seed`. A row is a duplicate when its
+`source_record_id` was already imported from the same source, or appears earlier in
+the same file.
+- Importing the same file twice rejects every row the second time.
+- The same ID from a different source is not a duplicate.
+- Rows with identical details but different IDs are separate real transactions, and
+  both are accepted.
 
 **Mapping to CivicFunds:**
 
@@ -118,20 +140,21 @@ works. Each row breaks exactly one rule.
 | 14–17 | Zero, negative, thousands separator, three decimals | Rejected: `amount` |
 | 18 | Missing category | Rejected: `category` |
 | 19 | Missing description | Rejected: `description` |
-| 20 | Only 5 fields | Rejected: whole row |
+| 20 | Category `Miscellaneous` (not on the list) | Rejected: `category` |
+| 21 | Only 5 fields | Rejected: whole row |
 
 ## Issues found before full simulation
 
 | # | Issue | Suggested owner |
 |---|---|---|
-| 1 | The data contract above is a draft. Columns, names, formats, and the duplicate rule need approval. | MER-60 (OD-04) |
+| 1 | **Partly resolved (ED, 2026-11-30):** columns, fund codes, amounts, duplicates, and categories are confirmed. Issues 6, 9, and 10 are still open. | MER-60 (OD-04) |
 | 2 | The app's funds don't match FUND-02. `init_db.php` seeds General, Special Revenue, Capital Projects, Debt Service, and Downtown Parks Grant. Water Utility, Transportation, Grant, and Parks and Recreation don't exist yet, so the test creates them inside its rolled-back transaction. | MER-52 |
 | 3 | Funds have no stable identifier. `funds.id` is an auto-increment number that differs between databases, so the seed uses codes (`GEN`, …) and matches funds by name. A fund code column would make imports reliable. | MER-51 / MER-52 |
 | 4 | Funds have no opening-balance date, which FUND-02 requires. Without it, an import can't tell whether a transaction is already counted in the opening balance. | MER-51 / MER-52 |
 | 5 | General Fund and Capital Projects Fund already have their own opening balances and MER-34 sample transactions (dated relative to today). Loading Cedar Hollow on top mixes two datasets. The full simulation needs a clean database or a decision to replace the samples. | MER-52 / MER-55 |
-| 6 | `transactions` has no column for `source_record_id` or an import batch. After import, duplicates can't be detected and provenance can't be traced (TRANS-06 requires both). | MER-56 / MER-51 |
-| 7 | The duplicate rule is provisional: same `source_record_id`. Two identical-looking rows with different IDs are both accepted. Decide whether content-based duplicates should be flagged too. | MER-56 / MER-60 |
-| 8 | Categories are free text, as in manual entry (TRANS-07). The dataset uses 20 consistent names, but the ML features may need a controlled list. | MER-60 |
+| 6 | `transactions` has no columns for the import source or `source_record_id`. Since duplicates are now judged by those two together, the importer needs somewhere to store them, or it can't reject a re-import (TRANS-06 also requires the provenance). | MER-56 / MER-51 |
+| 7 | **Resolved (ED, 2026-11-30):** duplicates are `source_record_id` plus the import source. Identical details with different IDs are both accepted (see `importer_sample.csv`). | — |
+| 8 | **Resolved for imports (ED, 2026-11-30):** controlled list above. Manual entry (TRANS-07) still takes free text, so the two can disagree until manual entry uses the same list. | MER-60 / TRANS-07 owner |
 | 9 | Manual entry allows future-dated transactions, but this contract rejects them for import. The two should agree. | MER-56 |
 | 10 | An interfund transfer is two unlinked rows that net to zero organization-wide. The contract may need to mark transfers so the forecast doesn't treat them as real activity. | MER-60 |
 | 11 | On `main`, databases created before MER-38 lack `expected_inflows.status`/`source`, so tests that touch inflows fail there. PR #24 (PLAN-03) fixes this with schema version 8. | PR #24 |
