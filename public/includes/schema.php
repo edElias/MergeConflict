@@ -3,8 +3,10 @@
 // base tables created by scripts/init_db.php. Runs automatically from db.php, so a
 // database created before these changes keeps working without re-running init_db.
 // Bump SCHEMA_VERSION whenever a change is added below.
+// 8 (PLAN-03): no new change; MER-38's expected_inflows columns were added without a
+// bump, so databases already at 7 never got them.
 
-const SCHEMA_VERSION = 7;
+const SCHEMA_VERSION = 8;
 
 function ensure_schema(PDO $pdo): void
 {

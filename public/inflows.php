@@ -11,6 +11,11 @@ $commitments = getCommitments($pdo);
 $createdId = filter_input(INPUT_GET, 'created', FILTER_VALIDATE_INT);
 $created = $createdId ? (array_column($commitments, null, 'id')[$createdId] ?? null) : null;
 
+// PLAN-03: Name the record that was just edited.
+require_once __DIR__ . '/includes/planning_edit_data.php';
+$updatedId = filter_input(INPUT_GET, 'updated', FILTER_VALIDATE_INT);
+$updated = $updatedId ? get_planning_record($pdo, (string) filter_input(INPUT_GET, 'type'), $updatedId) : null;
+
 $displayName = $_SESSION['display_name'];
 $pageTitle = 'Inflows & Commitments';
 $activePage = 'planning';
@@ -25,16 +30,8 @@ require_once __DIR__ . '/includes/db.php';
 require_once __DIR__ . '/includes/expected_inflow_data.php';
 
 
-$stmt = $pdo->query(
-    "SELECT e.id, e.source, e.amount,
-            e.expected_date, e.status,
-            f.name AS fund_name
-     FROM expected_inflows e
-     JOIN funds f ON e.fund_id = f.id
-     ORDER BY e.expected_date ASC, e.id ASC"
-);
-
-$inflows = $stmt->fetchAll(PDO::FETCH_ASSOC);
+// MER-59: Active funds only, like the commitments list and the totals.
+$inflows = getExpectedInflows($pdo);
 
 
 
@@ -84,6 +81,13 @@ require __DIR__ . '/includes/nav.php';
   </div>
 <?php endif; ?>
 
+<?php if ($updated): ?>
+  <div class="alert alert-success d-flex align-items-center" role="status">
+    <i class="bi bi-check-circle me-2"></i>
+    <div>Changes to <?= htmlspecialchars($updated['name']) ?> were saved. It is <?= htmlspecialchars($updated['status']) ?> on <?= htmlspecialchars($updated['fund_name']) ?>.</div>
+  </div>
+<?php endif; ?>
+
 <div class="row g-3 mb-4">
   <?php foreach ($summaries as $label => $value): ?>
     <div class="col-12 col-sm-6">
@@ -126,6 +130,7 @@ require __DIR__ . '/includes/nav.php';
           <th scope="col">Date</th>
           <th scope="col">Status</th>
           <th scope="col" class="text-end">Amount</th>
+          <th scope="col"><span class="visually-hidden">Actions</span></th>
         </tr>
       </thead>
       <tbody>
@@ -148,6 +153,9 @@ require __DIR__ . '/includes/nav.php';
             <td class="text-end text-nowrap">
               <?= htmlspecialchars(format_currency((float) $commitment['amount'])) ?>
             </td>
+            <td class="text-end">
+              <a href="planning_edit.php?type=commitment&amp;id=<?= (int) $commitment['id'] ?>" class="small">Edit<span class="visually-hidden"> <?= htmlspecialchars($commitment['name']) ?></span></a>
+            </td>
           </tr>
         <?php endforeach; ?>
 
@@ -167,12 +175,15 @@ require __DIR__ . '/includes/nav.php';
             <td class="text-end text-nowrap">
               <?= htmlspecialchars(format_currency((float) $inflow['amount'])) ?>
             </td>
+            <td class="text-end">
+              <a href="planning_edit.php?type=inflow&amp;id=<?= (int) $inflow['id'] ?>" class="small">Edit<span class="visually-hidden"> <?= htmlspecialchars($inflow['source']) ?></span></a>
+            </td>
           </tr>
         <?php endforeach; ?>
 
         <?php if (empty($commitments) && empty($inflows)): ?>
           <tr>
-            <td colspan="6" class="text-center text-body-secondary py-5">
+            <td colspan="7" class="text-center text-body-secondary py-5">
               No commitments or expected inflows have been recorded yet.
             </td>
           </tr>

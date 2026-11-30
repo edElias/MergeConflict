@@ -120,6 +120,10 @@ try {
     $old->exec('ALTER TABLE funds ADD COLUMN is_active INTEGER NOT NULL DEFAULT 1 CHECK (is_active IN (0, 1))');
     $old->exec('CREATE TABLE transactions (id INTEGER PRIMARY KEY AUTOINCREMENT, fund_id INTEGER NOT NULL,
         amount REAL NOT NULL, description TEXT, transaction_date TEXT NOT NULL, FOREIGN KEY (fund_id) REFERENCES funds(id))');
+    // MER-59: Fund details read commitments; init_db.php created this table before FIN-01 too.
+    $old->exec('CREATE TABLE commitments (id INTEGER PRIMARY KEY AUTOINCREMENT, fund_id INTEGER NOT NULL,
+        amount REAL NOT NULL CHECK (amount >= 0), description TEXT, commitment_date TEXT NOT NULL,
+        FOREIGN KEY (fund_id) REFERENCES funds(id))');
     $old->exec("INSERT INTO funds (name, total_cash, restricted_cash, committed_funds, is_active) VALUES
         ('Alpha', 1000, 100, 400, 1), ('Beta', 500, 0, 0, 0)");
     add_transaction($old, 1, 300, $day(-20));
@@ -135,7 +139,8 @@ try {
         "Migration: opening balance excludes transactions already in the old total");
     check(balance($old, 1) === 1000.0 && balance($old, 2) === 500.0, "Migration: every fund's balance today is unchanged");
     $alpha = getFundDetails($old, 1);
-    check($alpha['name'] === 'Alpha' && (float) $alpha['restricted_cash'] === 100.0 && (float) $alpha['committed'] === 400.0
+    check($alpha['name'] === 'Alpha' && (float) $alpha['restricted_cash'] === 100.0
+        && (float) $old->query('SELECT committed_funds FROM funds WHERE id = 1')->fetchColumn() === 400.0
         && (int) getFundDetails($old, 2)['is_active'] === 0, 'Migration: other fund values are kept');
     check(count($old->query('SELECT * FROM transactions')->fetchAll()) === 3, 'Migration: transactions are kept');
     $old->exec('UPDATE funds SET committed_funds = 5000 WHERE id = 1');
