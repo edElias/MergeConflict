@@ -1,0 +1,16 @@
+source_record_id,transaction_date,fund_id,transaction_type,amount,category,description
+CH-SMP-0001,2026-10-01,GEN,inflow,58210.40,Sales taxes,State sales tax remittance
+CH-SMP-0002,2026-10-02,GEN,outflow,97120.00,Payroll,"Payroll, period ending 2026-09-25"
+CH-SMP-0003,2026-10-05,WTR,inflow,119880.15,Utility charges,"Water billing receipts, September cycle"
+CH-SMP-0004,2026-10-06,PRK,inflow,150.00,Rentals,Picnic shelter rental
+CH-SMP-0005,2026-10-06,PRK,inflow,150.00,Rentals,Picnic shelter rental
+CH-SMP-0006,2026-10-08,CAP,outflow,164300.00,Capital improvements,"Main Street reconstruction, pay application 4"
+CH-SMP-0007,2026-10-09,TRN,outflow,7420.50,Repairs and maintenance,Street sign replacement
+CH-SMP-0008,2026-10-13,GRT,inflow,19840.00,Grants,Community development block grant reimbursement
+CH-SMP-0009,2026-10-14,WTR,outflow,21960.00,Treatment chemicals,Chlorine and coagulant delivery
+CH-SMP-0010,2026-10-16,GEN,outflow,97120.00,Payroll,"Payroll, period ending 2026-10-09"
+CH-SMP-0011,2026-10-20,TRN,inflow,58440.30,Intergovernmental,State motor fuel tax distribution
+CH-SMP-0012,2026-10-22,PRK,outflow,4875.00,Supplies,Fall program supplies
+CH-SMP-0013,2026-10-26,GEN,inflow,4210.00,Fees and permits,Building permit fees
+CH-SMP-0014,2026-10-28,CAP,outflow,9600.00,Engineering services,Fire station design review
+CH-SMP-0015,2026-10-30,WTR,outflow,31480.00,Payroll,Utility crew payroll

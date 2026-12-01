@@ -54,12 +54,13 @@ try {
     // Both inflows and outflows are represented.
     check(array_filter($byFund, fn($types) => count($types) < 2) === [], 'Every fund has both inflows and outflows');
 
-    // Records follow the contract; dates, fund IDs, types, and amounts pass validation.
+    // Records follow the contract; dates, fund IDs, types, amounts, and categories pass validation.
+    $openingDates = array_column($fundsCsv['rows'], 'opening_balance_date', 'fund_id');
     $imported = [];
     check(seed_header_error($txCsv['header'], SEED_TRANSACTION_COLUMNS) === null, 'transactions.csv has the contract columns');
-    check(seed_transaction_errors($rows, array_column($fundsCsv['rows'], 'opening_balance_date', 'fund_id'), $imported) === [],
-        'Every transaction passes validation');
-    check(count($imported) === count($rows), 'Every source record ID is unique');
+    check(seed_transaction_errors($rows, $openingDates, SEED_SOURCE, $imported) === [],
+        'Every transaction passes validation, including the controlled category list');
+    check(count($imported[SEED_SOURCE]) === count($rows), 'Every source record ID is unique');
     $dates = array_column($rows, 'transaction_date');
     check(min($dates) >= '2026-07-01' && max($dates) <= AS_OF, 'All transactions fall in the dataset period (2026-07-01 to ' . AS_OF . ')');
 
@@ -77,21 +78,38 @@ try {
 
     // Duplicate and invalid-record behavior can be tested.
     $cases = seed_read_csv(SEED_DIR . '/test_cases.csv');
-    $outcomes = seed_transaction_errors($cases['rows'], array_column($fundsCsv['rows'], 'opening_balance_date', 'fund_id'), $imported);
+    $outcomes = seed_transaction_errors($cases['rows'], $openingDates, SEED_SOURCE, $imported);
     $expected = [
         3 => 'source_record_id', 4 => 'source_record_id', 5 => 'source_record_id',
         6 => 'transaction_date', 7 => 'transaction_date', 8 => 'transaction_date', 9 => 'transaction_date',
         10 => 'fund_id', 11 => 'fund_id', 12 => 'transaction_type', 13 => 'transaction_type',
         14 => 'amount', 15 => 'amount', 16 => 'amount', 17 => 'amount',
-        18 => 'category', 19 => 'description', 20 => 'row',
+        18 => 'category', 19 => 'description', 20 => 'category', 21 => 'row',
     ];
     check(array_map(fn($errors) => array_keys($errors), $outcomes) === array_map(fn($field) => [$field], $expected),
         'Each test case is rejected for exactly its intended reason');
     check(!isset($outcomes[2]), 'The first copy of a valid row is accepted');
     check(isset($outcomes[3]) && isset($outcomes[4]), 'A repeat within the file and a re-import of an earlier record are rejected as duplicates');
+    check(isset($outcomes[20]), 'A category not on the controlled list is rejected');
     $again = $imported;
-    check(count(seed_transaction_errors($rows, array_column($fundsCsv['rows'], 'opening_balance_date', 'fund_id'), $again)) === count($rows),
-        'Importing the whole dataset a second time rejects every row');
+    check(count(seed_transaction_errors($rows, $openingDates, SEED_SOURCE, $again)) === count($rows),
+        'Importing the whole dataset a second time from the same source rejects every row');
+    $other = $imported;
+    check(seed_transaction_errors($rows, $openingDates, 'another-source', $other) === [],
+        'The same source record IDs from a different import source are not duplicates');
+
+    // The importer sample: 10-20 records across funds, including two identical
+    // transactions with different source record IDs, which are both real.
+    $sample = seed_read_csv(SEED_DIR . '/importer_sample.csv')['rows'];
+    $fresh = [];
+    check(count($sample) >= 10 && count($sample) <= 20 && count(array_unique(array_column($sample, 'fund_id'))) >= 3,
+        'importer_sample.csv has 10-20 records across several funds (' . count($sample) . ' rows)');
+    check(seed_transaction_errors($sample, $openingDates, SEED_SOURCE, $fresh) === [], 'Every importer sample row is accepted');
+    $details = array_map(fn($r) => implode('|', array_slice($r, 3)), $sample); // Everything after the source record ID.
+    $twins = array_filter(array_count_values($details), fn($n) => $n === 2);
+    check(count($twins) === 1, 'It has one pair of identical transactions with different source record IDs, both accepted');
+    check(count(seed_transaction_errors($sample, $openingDates, SEED_SOURCE, $fresh)) === count($sample),
+        'Re-importing the sample from the same source rejects every row');
     $badHeader = SEED_TRANSACTION_COLUMNS;
     array_pop($badHeader);
     check(seed_header_error($badHeader, SEED_TRANSACTION_COLUMNS) !== null

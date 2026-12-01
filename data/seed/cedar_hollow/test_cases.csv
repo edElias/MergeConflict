@@ -17,4 +17,5 @@ CH-BAD-0011,2026-08-10,GEN,inflow,"1,250.00",Fees and permits,Thousands separato
 CH-BAD-0012,2026-08-10,GEN,inflow,12.345,Fees and permits,More than two decimal places
 CH-BAD-0013,2026-08-10,GEN,inflow,100.00,,Missing category
 CH-BAD-0014,2026-08-10,GEN,inflow,100.00,Fees and permits,
+CH-BAD-0016,2026-08-10,GEN,inflow,100.00,Miscellaneous,Category not on the controlled list
 CH-BAD-0015,2026-08-10,GEN,inflow,100.00
