@@ -254,3 +254,16 @@ records behind it, and the script adds the sample commitments that match it.
 ```powershell
 php tests/planning_model_test.php
 ```
+
+## Transaction details (MER-76)
+
+Select a transaction's description on `transactions.php` to open `transaction.php`,
+which shows its amount, direction, date, fund, category, description, and ID, plus
+where it came from: entered in CivicFunds, imported, or a **simulated import**
+(Cedar Hollow). Import source fields are shown once the transactions table has
+them (`TRANSACTION_SOURCE_FIELDS` in `includes/transaction_data.php`). The page is
+read-only, and **Back to transactions** keeps the list's filters.
+
+```powershell
+php tests/transaction_details_test.php
+```

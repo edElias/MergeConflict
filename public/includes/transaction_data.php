@@ -175,3 +175,65 @@ function transaction_filters(array $get, array $funds): array
 
     return [$filters, $values, $errors];
 }
+
+// TRANS-03 (MER-76): Where a posted transaction came from. Import provenance columns are
+// still being decided (MER-51); any of these that exist on the transactions table are
+// shown on the detail page, in this order, under these labels.
+const TRANSACTION_SOURCE_FIELDS = [
+    'import_source'    => 'Import source',
+    'source'           => 'Source',
+    'source_record_id' => 'Source record ID',
+    'import_batch_id'  => 'Import batch',
+    'imported_at'      => 'Imported on',
+];
+
+// A source name that marks generated rather than real records, such as the Cedar Hollow
+// simulation (default import source "cedar-hollow-seed").
+const TRANSACTION_SIMULATED_PATTERN = '/cedar[\s_-]*hollow|simulat/i';
+
+// One transaction with its fund, or null if the id does not exist. Archived funds'
+// transactions are included (fund_is_active = 0). Every stored column is returned.
+function getTransaction(PDO $pdo, int $id): ?array
+{
+    $stmt = $pdo->prepare("
+        SELECT t.*, t.transaction_date AS date,
+               CASE WHEN t.amount < 0 THEN 'Outflow' ELSE 'Inflow' END AS type,
+               f.name AS fund_name, f.is_active AS fund_is_active
+        FROM transactions t
+        JOIN funds f ON f.id = t.fund_id
+        WHERE t.id = ?
+    ");
+    $stmt->execute([$id]);
+    $row = $stmt->fetch(PDO::FETCH_ASSOC);
+    return $row === false ? null : $row;
+}
+
+// How the transaction was recorded: ['imported' => bool, 'simulated' => bool,
+// 'fields' => [label => value]] from whichever source columns are filled in.
+function transaction_origin(array $transaction): array
+{
+    $fields = [];
+    foreach (TRANSACTION_SOURCE_FIELDS as $column => $label) {
+        $value = trim((string) ($transaction[$column] ?? ''));
+        if ($value !== '') {
+            $fields[$label] = $value;
+        }
+    }
+    $simulated = false;
+    foreach ($fields as $value) {
+        if (preg_match(TRANSACTION_SIMULATED_PATTERN, $value)) {
+            $simulated = true;
+        }
+    }
+    return ['imported' => $fields !== [], 'simulated' => $simulated, 'fields' => $fields];
+}
+
+// Query string for returning to the history with the same (valid) filters, e.g.
+// "fund=1&type=outflow", or '' for the full history. Takes the $values from transaction_filters().
+function transaction_list_query(array $values): string
+{
+    return http_build_query(array_filter(
+        array_intersect_key($values, array_flip(['q', 'fund', 'type', 'from', 'to'])),
+        fn($v) => $v !== ''
+    ));
+}
