@@ -3,6 +3,7 @@
 // projected_30_day comes from fund_projections and is NULL when a fund has no
 // projection yet. Until the ML forecast (MER-17) lands, those rows are dummy data.
 // FIN-01: current_balance is calculated as of today, or the $asOf date when given.
+// MER-59: committed is calculated too, from the fund's Planned commitments.
 
 require_once __DIR__ . '/fund_balance.php';
 
@@ -18,7 +19,7 @@ function getFundSummaries(PDO $pdo, ?string $type = null, ?string $asOf = null):
             f.name,
             f.fund_type,
             ' . fund_balance_sql('f') . ' AS current_balance,
-            f.committed_funds AS committed,
+            ' . fund_committed_sql('f') . ' AS committed,
             p.projected_30_day,
             p.source          AS projection_source
         FROM funds f
@@ -70,7 +71,7 @@ function getFundDetails(PDO $pdo, int $id, ?string $asOf = null): ?array
             f.opening_balance,
             ' . fund_balance_sql('f') . ' AS current_balance,
             f.restricted_cash,
-            f.committed_funds AS committed,
+            ' . fund_committed_sql('f') . ' AS committed,
             p.projected_30_day,
             p.source          AS projection_source
         FROM funds f

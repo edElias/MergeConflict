@@ -161,3 +161,96 @@ commitments add up to its committed amount.
 ```powershell
 php tests/fund_info_test.php
 ```
+
+## Filter transactions (MER-54)
+
+`transactions.php` filters by fund (including archived funds), type, and a
+date range, and searches descriptions and categories. Filters combine and are
+kept in the URL; **Clear filters** returns to the full history. Invalid values
+are ignored with a message. The filter logic is in `includes/transaction_data.php`.
+
+```powershell
+php tests/transaction_filter_test.php
+```
+
+## Transaction history (MER-53)
+
+`transactions.php` lists every posted transaction, newest first, with its date,
+description, fund, category, type, and amount. Transactions of archived funds stay
+listed, labeled **Archived**. Posted values are read-only: no page edits them and
+the database refuses changes.
+
+```powershell
+php tests/transaction_history_test.php
+## Shared financial source of truth (MER-49)
+
+The dashboard and fund pages read the same calculated balances (FIN-01).
+Restricted cash is the balance of funds whose restriction designation is
+**Restricted**; the rest is unrestricted, so the two always add up to total
+cash. The old hand-entered `funds.restricted_cash` value is no longer used.
+Committed amounts never change total cash.
+
+Re-run `php scripts/init_db.php` once after pulling: it marks the sample
+special-purpose funds (Special Revenue, Capital Projects, Debt Service,
+Downtown Parks Grant) as restricted. Change a fund's designation on its Edit
+page.
+
+```powershell
+php tests/financial_source_test.php
+```
+
+## Cedar Hollow seed dataset (MER-61)
+
+`data/seed/cedar_hollow/` holds a small development dataset of posted transactions
+across the six FUND-02 funds, with expected balances, a 15-row importer sample,
+test rows for duplicate and invalid-record handling, and the data contract (v0.2,
+confirmed with MER-60). Its README lists the issues found before the full simulation.
+
+```powershell
+php scripts/validate_seed.php data/seed/cedar_hollow/transactions.csv
+php tests/cedar_hollow_seed_test.php
+## Edit planning records (PLAN-03)
+
+Each row on **Inflows & Commitments** has an **Edit** link that opens
+`planning_edit.php?type=commitment|inflow&id=…`. The name, amount, date, fund,
+description, and status can be changed; the existing record is updated in place.
+
+- Commitment statuses are Planned, Completed, and Cancelled; inflow statuses are
+  Expected, Received, and Cancelled. Only Planned commitments and Expected inflows
+  count in the 30-day totals on the Inflows, fund, and Forecast pages.
+- A commitment counts toward its fund's committed total while it is Planned, so
+  changing its amount, fund, or status adjusts that total (and the dashboard).
+  As on create, a commitment can't grow past the fund's uncommitted cash.
+- Editing never creates or changes a posted transaction, and balances don't change.
+- Records on archived funds are read-only until the fund is reactivated.
+
+Schema version 8 adds no new columns: it re-applies MER-38's `expected_inflows`
+`source` and `status` columns, which databases already at version 7 never received.
+
+```powershell
+php tests/planning_edit_test.php
+```
+
+## Planning records in the financial model (MER-59)
+
+Commitments and expected inflows are plans, not cash. A fund's balance still comes
+only from its opening balance and posted transactions (FIN-01).
+
+- A fund's **committed** amount is calculated: the total of its **Planned**
+  commitments (`fund_committed_sql()` in `includes/fund_balance.php`). The dashboard,
+  Funds page, and fund pages all use it, and uncommitted = balance - committed.
+  Completed and Cancelled commitments don't count. The stored
+  `funds.committed_funds` value is no longer used.
+- Only Planned commitments and Expected inflows count in the 30-day totals.
+- Every planning record must point at an existing fund (database foreign key), and
+  new or edited records must use an active fund. The Inflows & Commitments list
+  shows records on active funds only, like its totals; records on archived funds
+  stay stored and appear on that fund's page.
+
+Re-run `php scripts/init_db.php` once after pulling if a fund shows less committed
+than before: older databases may have a stored committed amount with no commitment
+records behind it, and the script adds the sample commitments that match it.
+
+```powershell
+php tests/planning_model_test.php
+```

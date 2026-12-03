@@ -1,0 +1,58 @@
+source_record_id,transaction_date,fund_id,transaction_type,amount,category,description
+CH-GEN-0001,2026-07-02,GEN,inflow,182400.00,Property taxes,County property tax distribution
+CH-PRK-0001,2026-07-03,PRK,inflow,18420.00,Charges for services,"Pool admissions, June"
+CH-WTR-0001,2026-07-06,WTR,inflow,118640.20,Utility charges,"Water billing receipts, June cycle"
+CH-CAP-0001,2026-07-08,CAP,inflow,400000.00,Bond proceeds,"2026 general obligation bond proceeds, first draw"
+CH-PRK-0002,2026-07-09,PRK,outflow,22615.00,Payroll,Seasonal staff payroll
+CH-GEN-0002,2026-07-10,GEN,outflow,96850.00,Payroll,"Payroll, period ending 2026-07-03"
+CH-WTR-0002,2026-07-13,WTR,outflow,22315.00,Treatment chemicals,Chlorine and coagulant delivery
+CH-GRT-0001,2026-07-14,GRT,outflow,38200.00,Grant program costs,"Lead service line replacement, contractor invoice 1"
+CH-GEN-0003,2026-07-15,GEN,inflow,64210.35,Sales taxes,State sales tax remittance
+CH-PRK-0003,2026-07-16,PRK,inflow,6300.00,Rentals,Shelter and field rentals
+CH-WTR-0003,2026-07-17,WTR,outflow,31480.00,Payroll,Utility crew payroll
+CH-CAP-0002,2026-07-20,CAP,outflow,128540.00,Capital improvements,"Main Street reconstruction, pay application 1"
+CH-TRN-0001,2026-07-21,TRN,inflow,58730.00,Intergovernmental,State motor fuel tax distribution
+CH-PRK-0004,2026-07-23,PRK,outflow,22615.00,Payroll,Seasonal staff payroll
+CH-GEN-0004,2026-07-24,GEN,outflow,96850.00,Payroll,"Payroll, period ending 2026-07-17"
+CH-TRN-0002,2026-07-27,TRN,outflow,12940.00,Repairs and maintenance,Pothole patching materials
+CH-GEN-0005,2026-07-28,GEN,outflow,8412.67,Utilities,City Hall electric and gas
+CH-WTR-0004,2026-07-30,WTR,outflow,15902.44,Utilities,Pump station electricity
+CH-CAP-0003,2026-08-03,CAP,outflow,42750.00,Engineering services,"Fire station design, phase 1"
+CH-PRK-0005,2026-08-03,PRK,inflow,21105.50,Charges for services,"Pool admissions, July"
+CH-GRT-0002,2026-08-04,GRT,inflow,38200.00,Grants,"Federal water infrastructure grant reimbursement, invoice 1"
+CH-GEN-0006,2026-08-05,GEN,inflow,6975.00,Fees and permits,Building permit fees
+CH-WTR-0005,2026-08-05,WTR,inflow,124377.95,Utility charges,"Water billing receipts, July cycle"
+CH-PRK-0006,2026-08-06,PRK,outflow,7488.32,Supplies,Pool chemicals and supplies
+CH-GEN-0007,2026-08-07,GEN,outflow,97120.00,Payroll,"Payroll, period ending 2026-07-31"
+CH-TRN-0003,2026-08-11,TRN,outflow,184500.00,Capital improvements,"Resurfacing, Elm Street and 5th Avenue"
+CH-WTR-0006,2026-08-12,WTR,inflow,4800.00,Fees and permits,New service connection fees
+CH-GEN-0008,2026-08-14,GEN,inflow,61980.12,Sales taxes,State sales tax remittance
+CH-WTR-0007,2026-08-18,WTR,outflow,31480.00,Payroll,Utility crew payroll
+CH-CAP-0004,2026-08-19,CAP,outflow,156210.50,Capital improvements,"Main Street reconstruction, pay application 2"
+CH-PRK-0007,2026-08-20,PRK,outflow,18940.00,Payroll,Seasonal staff payroll
+CH-TRN-0004,2026-08-20,TRN,inflow,57915.40,Intergovernmental,State motor fuel tax distribution
+CH-GEN-0009,2026-08-21,GEN,outflow,97120.00,Payroll,"Payroll, period ending 2026-08-14"
+CH-GRT-0003,2026-08-25,GRT,outflow,41750.00,Grant program costs,"Lead service line replacement, contractor invoice 2"
+CH-GEN-0010,2026-08-26,GEN,outflow,14300.00,Contracted services,"IT managed services, quarterly"
+CH-WTR-0008,2026-08-27,WTR,outflow,48600.00,Repairs and maintenance,"Water main break repair, Oak Street"
+CH-PRK-0008,2026-09-01,PRK,inflow,9860.00,Charges for services,Fall youth league registrations
+CH-CAP-0005,2026-09-02,CAP,inflow,150000.00,Transfers in,"Transfer from General Fund, capital reserve"
+CH-GEN-0011,2026-09-02,GEN,outflow,150000.00,Transfers out,"Transfer to Capital Projects Fund, capital reserve"
+CH-GEN-0012,2026-09-03,GEN,inflow,175900.00,Property taxes,County property tax distribution
+CH-GEN-0013,2026-09-04,GEN,outflow,97120.00,Payroll,"Payroll, period ending 2026-08-28"
+CH-WTR-0009,2026-09-04,WTR,inflow,121019.60,Utility charges,"Water billing receipts, August cycle"
+CH-TRN-0005,2026-09-09,TRN,outflow,9860.75,Repairs and maintenance,Traffic signal controller replacement
+CH-GRT-0004,2026-09-10,GRT,inflow,25000.00,Grants,Community development block grant draw
+CH-PRK-0009,2026-09-14,PRK,outflow,12350.00,Repairs and maintenance,"Playground surfacing, Lakeview Park"
+CH-GEN-0014,2026-09-15,GEN,inflow,66045.88,Sales taxes,State sales tax remittance
+CH-CAP-0006,2026-09-16,CAP,outflow,171980.25,Capital improvements,"Main Street reconstruction, pay application 3"
+CH-WTR-0010,2026-09-17,WTR,outflow,31480.00,Payroll,Utility crew payroll
+CH-GEN-0015,2026-09-18,GEN,outflow,97120.00,Payroll,"Payroll, period ending 2026-09-11"
+CH-TRN-0006,2026-09-21,TRN,inflow,59102.85,Intergovernmental,State motor fuel tax distribution
+CH-GEN-0016,2026-09-22,GEN,outflow,3276.40,Supplies,Office supplies
+CH-GRT-0005,2026-09-23,GRT,inflow,41750.00,Grants,"Federal water infrastructure grant reimbursement, invoice 2"
+CH-WTR-0011,2026-09-24,WTR,outflow,16288.10,Utilities,Pump station electricity
+CH-GRT-0006,2026-09-25,GRT,outflow,19840.00,Grant program costs,Senior center accessibility upgrades
+CH-PRK-0010,2026-09-26,PRK,inflow,3150.00,Rentals,Shelter and field rentals
+CH-TRN-0007,2026-09-28,TRN,outflow,21400.00,Contracted services,Pavement striping
+CH-CAP-0007,2026-09-29,CAP,outflow,18400.00,Engineering services,"Bridge inspection, County Road 4"
