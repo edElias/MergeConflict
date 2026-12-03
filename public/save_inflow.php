@@ -89,5 +89,5 @@ $stmt->execute([
 ]);
 
 // Return to the inflows page.
-header('Location: inflows.php?created=1');
+header('Location: inflows.php?inflow_created=' . (int)$pdo->lastInsertId(), true, 303);
 exit;

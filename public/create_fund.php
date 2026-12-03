@@ -1,13 +1,16 @@
-
 <?php
 // FUND-03: Custom fund creation form.
 
 // Verify that the user is authenticated first and then connect to SQLite database
 require __DIR__ . '/includes/auth.php';
 require __DIR__ . '/includes/db.php';
+require_once __DIR__ . '/includes/account.php';
 
-
+//FUND-03: Generate CSRF token for fund creation.
+$token = csrf_token();
 ?>
+
+
 
 <!DOCTYPE html>
 <html lang="en">
@@ -34,7 +37,11 @@ require __DIR__ . '/includes/db.php';
             </p>
 
             <form method="POST" action="save_fund.php">
-
+                <input
+                    type="hidden"
+                    name="csrf_token"
+                    value="<?= htmlspecialchars($token, ENT_QUOTES, 'UTF-8') ?>"
+            >
                 <div class="mb-3">
                     <label class="form-label">Fund Name</label>
                     <input type="text"

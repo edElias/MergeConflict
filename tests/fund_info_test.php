@@ -28,7 +28,7 @@ try {
     echo '=== FUND-01 Acceptance Tests ===' . PHP_EOL;
 
     // A fresh fund, so every total below comes only from the records added here.
-    $pdo->exec("INSERT INTO funds (name, total_cash, restricted_cash, committed_funds) VALUES ('Test Info Fund', 50000, 0, 12000)");
+    $pdo->exec("INSERT INTO funds (name, opening_balance, restricted_cash, committed_funds) VALUES ('Test Info Fund', 50000, 0, 12000)");
     $id = (int) $pdo->lastInsertId();
 
     $empty = getFundPlanningTotals($pdo, $id);
@@ -71,7 +71,7 @@ try {
     // Displayed information reflects the current stored data.
     $commit->execute([$id, 600, 'Added later', $day(5)]);
     check(getFundPlanningTotals($pdo, $id)['expected_outflows'] === 5600.0, 'A new commitment changes the totals right away');
-    $pdo->prepare('UPDATE funds SET total_cash = 61000 WHERE id = ?')->execute([$id]);
+    $pdo->prepare('UPDATE funds SET opening_balance = 61000 WHERE id = ?')->execute([$id]);
     check((float) getFundDetails($pdo, $id)['current_balance'] === 61000.0, 'Balances read the stored values');
 
     // Another fund's records are never counted.
