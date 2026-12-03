@@ -96,6 +96,9 @@ function ensure_schema(PDO $pdo): void
     if (in_array('transactions', $tables, true)) {
         ensure_transaction_rules($pdo);
     }
+
+
+
     // MER-38 (Plan-02): Expected inflow details
     // Create the table if it does not exist yet.
     $pdo->exec("CREATE TABLE IF NOT EXISTS expected_inflows (
@@ -114,10 +117,38 @@ function ensure_schema(PDO $pdo): void
         'status' => "TEXT NOT NULL DEFAULT 'Expected'"
     ]);
 
+    // MER-40: Index planning records for future filtering and forecasts.
+    if (in_array('commitments', $tables, true)) {
+        $pdo->exec(
+            'CREATE INDEX IF NOT EXISTS idx_commitments_fund_date
+            ON commitments (fund_id, commitment_date)'
+        );
 
+        $pdo->exec(
+            'CREATE INDEX IF NOT EXISTS idx_commitments_status
+            ON commitments (status)'
+        );
+    }
+
+    $pdo->exec(
+        'CREATE INDEX IF NOT EXISTS idx_inflows_fund_date
+        ON expected_inflows (fund_id, expected_date)'
+    );
+
+    $pdo->exec(
+        'CREATE INDEX IF NOT EXISTS idx_inflows_status
+        ON expected_inflows (status)'
+    );
+
+    // MER-40: Enforce active-fund associations.
+    ensure_planning_fund_rules($pdo);
+    ensure_planning_value_rules($pdo);
 
     $pdo->exec('PRAGMA user_version = ' . SCHEMA_VERSION);
 }
+
+
+
 
 // TRANS-07: Adds the transaction category, and makes posted transactions read-only:
 // the database refuses to change or remove one. scripts/init_db.php also calls this
@@ -133,6 +164,107 @@ function ensure_transaction_rules(PDO $pdo): void
             BEFORE $action ON transactions
             BEGIN SELECT RAISE(ABORT, 'Posted transactions are read-only.'); END");
     }
+}
+
+
+// MER-40: New planning records must reference active funds.
+function ensure_planning_fund_rules(PDO $pdo): void
+{
+    foreach (['commitments', 'expected_inflows'] as $table) {
+        $exists = $pdo->prepare(
+            "SELECT COUNT(*) FROM sqlite_master
+             WHERE type = 'table' AND name = ?"
+        );
+        $exists->execute([$table]);
+
+        if (!(int) $exists->fetchColumn()) {
+            continue;
+        }
+
+        foreach (['INSERT', 'UPDATE OF fund_id'] as $action) {
+            $suffix = $action === 'INSERT' ? 'insert' : 'fund_update';
+
+            $pdo->exec("
+                CREATE TRIGGER IF NOT EXISTS {$table}_active_fund_{$suffix}
+                BEFORE $action ON $table
+                BEGIN
+                    SELECT RAISE(ABORT, 'Planning record requires an active fund.')
+                    WHERE NOT EXISTS (
+                        SELECT 1 FROM funds
+                        WHERE id = NEW.fund_id AND is_active = 1
+                    );
+                END
+            ");
+        }
+    }
+}
+
+
+ // MER-40: Enforce valid planning amounts and dates.
+function ensure_planning_value_rules(PDO $pdo): void
+{
+    $records = [
+        'commitments' => 'commitment_date',
+        'expected_inflows' => 'expected_date',
+    ];
+
+    foreach ($records as $table => $dateColumn) {
+        $exists = $pdo->prepare(
+            "SELECT COUNT(*) FROM sqlite_master
+             WHERE type = 'table' AND name = ?"
+        );
+        $exists->execute([$table]);
+
+        if (!(int) $exists->fetchColumn()) {
+            continue;
+        }
+
+        foreach (['INSERT', 'UPDATE'] as $action) {
+            $suffix = strtolower($action);
+
+            $pdo->exec("
+                CREATE TRIGGER IF NOT EXISTS {$table}_validate_{$suffix}
+                BEFORE $action ON $table
+                BEGIN
+                    SELECT RAISE(ABORT, 'Amount must be positive.')
+                    WHERE NEW.amount IS NULL
+                       OR typeof(NEW.amount) NOT IN ('integer', 'real')
+                       OR NEW.amount <= 0;
+
+                    SELECT RAISE(ABORT, 'Invalid planning date.')
+                    WHERE NEW.$dateColumn IS NULL
+                       OR NEW.$dateColumn NOT GLOB
+                          '[0-9][0-9][0-9][0-9]-[0-9][0-9]-[0-9][0-9]'
+                       OR date(NEW.$dateColumn, '+0 days')
+                          IS NOT NEW.$dateColumn;
+                END
+            ");
+        }
+    }
+}
+
+// MER-40: Index planning records for future filtering.
+function ensure_planning_indexes(PDO $pdo): void
+{
+    $pdo->exec(
+        'CREATE INDEX IF NOT EXISTS idx_commitments_fund_date
+         ON commitments (fund_id, commitment_date)'
+    );
+
+    $pdo->exec(
+        'CREATE INDEX IF NOT EXISTS idx_commitments_status
+         ON commitments (status)'
+    );
+
+    $pdo->exec(
+        'CREATE INDEX IF NOT EXISTS idx_inflows_fund_date
+         ON expected_inflows (fund_id, expected_date)'
+    );
+
+    $pdo->exec(
+        'CREATE INDEX IF NOT EXISTS idx_inflows_status
+         ON expected_inflows (status)'
+    );
 }
 
 // FIN-01: Renames funds.total_cash to opening_balance and drops the CHECKs that held
@@ -184,4 +316,7 @@ function migrate_total_cash_to_opening_balance(PDO $pdo, bool $hasTransactions):
     } finally {
         $pdo->exec('PRAGMA foreign_keys = ' . $foreignKeys);
     }
+
+
+
 }

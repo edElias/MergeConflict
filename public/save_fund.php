@@ -4,12 +4,20 @@
 
 require __DIR__ . '/includes/auth.php';
 require __DIR__ . '/includes/db.php';
+require_once __DIR__ . '/includes/account.php';
+
 
 
 // Only accept form submissions.
 if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
     http_response_code(405);
     exit('Method not allowed.');
+}
+
+// FUND-03: Verify CSRF token before processing the form.
+if (!csrf_valid($_POST['csrf_token'] ?? null)) {
+    http_response_code(403);
+    exit('Invalid or missing security token.');
 }
 
 // Retrieve submitted values.

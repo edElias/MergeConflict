@@ -134,29 +134,37 @@ ensure_transaction_rules($pdo);
 
 
 
- // FUND-02: Commitments associated with funds.
+// MER-40: Commitments planning-record foundation.
 $pdo->exec("CREATE TABLE IF NOT EXISTS commitments (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
     fund_id INTEGER NOT NULL,
-    amount REAL NOT NULL CHECK (amount >= 0),
+    amount REAL NOT NULL CHECK (amount > 0),
     description TEXT,
-    commitment_date TEXT NOT NULL,
+    commitment_date TEXT NOT NULL
+        CHECK (length(commitment_date) = 10 AND commitment_date GLOB '????-??-??'),
     name TEXT NOT NULL DEFAULT '',
     status TEXT NOT NULL DEFAULT 'Planned',
     FOREIGN KEY (fund_id) REFERENCES funds(id)
 )");
 
 
- // FUND-02: Expected inflows associated with funds.
-$pdo->exec('CREATE TABLE IF NOT EXISTS expected_inflows (
+// MER-40: Expected inflows planning-record foundation.
+$pdo->exec("CREATE TABLE IF NOT EXISTS expected_inflows (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
     fund_id INTEGER NOT NULL,
-    amount REAL NOT NULL CHECK (amount >= 0),
+    amount REAL NOT NULL CHECK (amount > 0),
     description TEXT,
-    expected_date TEXT NOT NULL,
+    expected_date TEXT NOT NULL
+        CHECK (length(expected_date) = 10 AND expected_date GLOB '????-??-??'),
+    source TEXT NOT NULL DEFAULT '',
+    status TEXT NOT NULL DEFAULT 'Expected',
     FOREIGN KEY (fund_id) REFERENCES funds(id)
-)');
+)");
 
+// MER-40: Apply planning rules after both tables exist.
+ensure_planning_fund_rules($pdo);
+ensure_planning_value_rules($pdo);
+ensure_planning_indexes($pdo);
 
 
 // FUND-06: Sample history for the closed custom fund, so its preserved records can be reviewed.
@@ -242,6 +250,21 @@ foreach ($samples as $name => $kinds) {
         if ((int) $existing->fetchColumn() > 0) {
             continue;
         }
+        
+        // Use the sample description as the commitment name or expected inflow source.
+        // All sample records still keep their description.
+
+        $labelColumn = match ($kind) {
+            'commitments' => ', name',
+            'inflows' => ', source',
+            default => '',
+        };
+        $labelPlaceholder = $labelColumn === '' ? '' : ', ?';
+
+        $insert = $pdo->prepare(
+            "INSERT INTO $table (fund_id, amount, description, $dateColumn$labelColumn)
+             VALUES (?, ?, ?, ?$labelPlaceholder)"
+        );
 
         // Transactions also get a category (TRANS-07); planning records don't have one.
         $hasCategory = $kind === 'transactions';
