@@ -212,9 +212,9 @@ $samples = [
 ];
 
 $tables = [
-    'transactions' => ['transactions', 'transaction_date'],
-    'commitments'  => ['commitments', 'commitment_date'],
-    'inflows'      => ['expected_inflows', 'expected_date'],
+    'transactions' => ['transactions', 'transaction_date', 'description'],
+    'commitments'  => ['commitments', 'commitment_date', 'name'],
+    'inflows'      => ['expected_inflows', 'expected_date', 'source'],
 ];
 
 foreach ($samples as $name => $kinds) {
@@ -226,7 +226,7 @@ foreach ($samples as $name => $kinds) {
     }
 
     foreach ($kinds as $kind => $rows) {
-        [$table, $dateColumn] = $tables[$kind];
+        [$table, $dateColumn, $titleColumn] = $tables[$kind];
         $existing = $pdo->prepare("SELECT COUNT(*) FROM $table WHERE fund_id = ?");
         $existing->execute([$fundId]);
         if ((int) $existing->fetchColumn() > 0) {
