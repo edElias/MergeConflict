@@ -254,3 +254,16 @@ records behind it, and the script adds the sample commitments that match it.
 ```powershell
 php tests/planning_model_test.php
 ```
+
+## Filter planning records (MER-74)
+
+`inflows.php` lists commitments and expected inflows together. The **All /
+Commitments / Expected inflows** tabs, fund, status, and date-range filters
+combine, and **Sort** orders by date, amount, or name; everything stays in the
+URL and **Clear filters** returns the full list. Each name opens the record.
+Completed, Received, and Cancelled records stay listed as history (greyed, with a
+history icon). The filter logic is in `includes/planning_list_data.php`.
+
+```powershell
+php tests/planning_filter_test.php
+```
