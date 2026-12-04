@@ -15,6 +15,9 @@ $funds = getTransactionFilterFunds($pdo);
 $transactions = getTransactions($pdo, $filters);
 $filtering = $filters !== [];
 $total = $filtering ? count(getTransactions($pdo)) : count($transactions);
+// TRANS-03 (MER-76): Each description opens the transaction's details; the current filters
+// ride along so "Back to transactions" returns to the same filtered list.
+$detailQuery = transaction_list_query($values);
 
 // Name the transaction that was just posted, so the confirmation reads back.
 $createdId = filter_input(INPUT_GET, 'created', FILTER_VALIDATE_INT);
@@ -112,7 +115,11 @@ require __DIR__ . '/includes/nav.php';
         <?php foreach ($transactions as $transaction): ?>
           <tr>
             <td class="text-nowrap"><?= htmlspecialchars(format_date($transaction['date'])) ?></td>
-            <td><?= htmlspecialchars($transaction['description'] ?? '') ?></td>
+            <td>
+              <a href="transaction.php?id=<?= (int) $transaction['id'] ?><?= $detailQuery === '' ? '' : '&amp;' . htmlspecialchars($detailQuery) ?>">
+                <?= htmlspecialchars(($transaction['description'] ?? '') !== '' ? $transaction['description'] : 'Transaction #' . $transaction['id']) ?>
+              </a>
+            </td>
             <td>
               <?= htmlspecialchars($transaction['fund_name']) ?>
               <?php if (!(int) $transaction['fund_is_active']): ?>
