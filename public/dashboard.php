@@ -35,6 +35,10 @@ require_once __DIR__ . '/includes/fund_summary_data.php';
 require_once __DIR__ . '/includes/format.php';
 $funds = getFundSummaries($pdo);
 
+// DASH-03 (MER-70): Expected inflows and Planned commitments in the next 30 days.
+require_once __DIR__ . '/includes/upcoming_activity_data.php';
+$upcoming = getUpcomingActivity($pdo);
+
 require __DIR__ . '/includes/header.php';
 require __DIR__ . '/includes/nav.php';
 ?>
@@ -43,6 +47,8 @@ require __DIR__ . '/includes/nav.php';
 </div>
 
 <?php require __DIR__ . '/includes/cash_summary.php'; ?>
+
+<?php require __DIR__ . '/includes/upcoming_activity.php'; ?>
 
 <div class="row g-3">
   <div class="col-12 col-xl-8">
