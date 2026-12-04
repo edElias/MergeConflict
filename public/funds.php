@@ -34,8 +34,7 @@ $filters = [
 require __DIR__ . '/includes/header.php';
 require __DIR__ . '/includes/nav.php';
 ?>
-
-// FUND-03 Create Funds button
+<?php // FUND-03: Create Fund button ?>
 <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
 
   <div>
