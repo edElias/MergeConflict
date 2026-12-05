@@ -47,7 +47,7 @@ require __DIR__ . '/includes/nav.php';
   </div>
 <?php endif; ?>
 
-<form action="transactions.php" method="get" class="d-flex flex-wrap align-items-end gap-2 mb-2" role="search"
+<form data-auto-submit action="transactions.php" method="get" class="d-flex flex-wrap align-items-end gap-2 mb-2" role="search"
       aria-label="Filter transactions">
   <div class="input-group fund-search">
     <span class="input-group-text bg-body"><i class="bi bi-search" aria-hidden="true"></i></span>
@@ -78,7 +78,10 @@ require __DIR__ . '/includes/nav.php';
     <input type="date" class="form-control <?= isset($filterErrors['to']) ? 'is-invalid' : '' ?>" id="filter-to"
            name="to" value="<?= htmlspecialchars($values['to']) ?>">
   </div>
-  <button type="submit" class="btn btn-outline-primary"><i class="bi bi-funnel me-1" aria-hidden="true"></i>Apply</button>
+  <?php // Filters apply on change (app.js, data-auto-submit). The hidden button keeps Enter working; ?>
+  <?php // the noscript one is the Apply button for browsers without JavaScript. ?>
+  <button type="submit" class="visually-hidden" tabindex="-1" aria-hidden="true">Apply filters</button>
+  <noscript><button type="submit" class="btn btn-outline-primary"><i class="bi bi-funnel me-1" aria-hidden="true"></i>Apply</button></noscript>
 </form>
 
 <?php if ($filterErrors): ?>
