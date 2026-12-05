@@ -199,6 +199,23 @@ page.
 php tests/financial_source_test.php
 ```
 
+## SQLite schema (MER-51)
+
+| Table | Relationship and purpose |
+|---|---|
+| `funds` | `id` is the internal primary key. `fund_code` is an optional, unique identifier for matching funds during CSV imports. `opening_balance_date` stores the effective date of the existing `opening_balance`. |
+| `transactions` | Each posted transaction belongs to one fund through `fund_id`. Imported transactions store `import_source` and `source_record_id` together. The pair must be unique. Manual and legacy transactions can leave both fields empty (`NULL`). |
+| `commitments` | Each commitment belongs to one fund through `fund_id` and records a planned expense. |
+| `expected_inflows` | Each expected inflow belongs to one fund through `fund_id` and records anticipated revenue. |
+
+One fund can have many transactions, commitments, and expected inflows.
+Commitments and expected inflows are planning records and do not post cash activity.
+
+Schema version 9 extends the existing tables. The approved municipal fund
+configuration, including assigning fund codes and opening balance dates,
+is part of MER-52.
+
+
 ## Cedar Hollow seed dataset (MER-61)
 
 `data/seed/cedar_hollow/` holds a small development dataset of posted transactions

@@ -6,7 +6,7 @@
 // 8 (PLAN-03): no new change; MER-38's expected_inflows columns were added without a
 // bump, so databases already at 7 never got them.
 
-const SCHEMA_VERSION = 8;
+const SCHEMA_VERSION = 9;
 
 function ensure_schema(PDO $pdo): void
 {
@@ -93,6 +93,27 @@ function ensure_schema(PDO $pdo): void
         migrate_total_cash_to_opening_balance($pdo, in_array('transactions', $tables, true));
     }
 
+
+    // MER-51: Existing funds have no recorded opening balance date.
+    $addColumns('funds', [
+        'opening_balance_date' => "TEXT CHECK (
+            opening_balance_date IS NULL OR (
+                opening_balance_date GLOB '[0-9][0-9][0-9][0-9]-[0-9][0-9]-[0-9][0-9]'
+                AND date(opening_balance_date, '+0 days') IS opening_balance_date
+            )
+        )",
+        'fund_code' => "TEXT CHECK(
+            fund_code is NULL OR (
+                length(fund_code) BETWEEN 2 AND 10
+                AND fund_code NOT GLOB '*[^A-Z]*'
+            )
+        )",
+    ]);
+    
+    $pdo->exec(
+        'CREATE UNIQUE INDEX IF NOT EXISTS idx_funds_fund_code ON funds (fund_code)'
+    );
+
     if (in_array('transactions', $tables, true)) {
         ensure_transaction_rules($pdo);
     }
@@ -159,6 +180,28 @@ function ensure_transaction_rules(PDO $pdo): void
     if (!in_array('category', $columns, true)) {
         $pdo->exec("ALTER TABLE transactions ADD COLUMN category TEXT NOT NULL DEFAULT ''");
     }
+
+
+    // MER-51: Keep the import source and its original record ID together.
+    if (!in_array('import_source', $columns, true)) {
+        $pdo->exec('ALTER TABLE transactions ADD COLUMN import_source TEXT');
+    }
+
+    if (!in_array('source_record_id', $columns, true)) {
+        $pdo->exec("ALTER TABLE transactions ADD COLUMN source_record_id TEXT CHECK (
+            (import_source IS NULL AND source_record_id IS NULL)
+            OR (
+                import_source IS NOT NULL AND length(trim(import_source)) > 0
+                AND source_record_id IS NOT NULL AND length(trim(source_record_id)) > 0
+            )
+        )");
+    }
+
+    $pdo->exec(
+        'CREATE UNIQUE INDEX IF NOT EXISTS idx_transactions_import_record
+         ON transactions (import_source, source_record_id)'
+    );
+
     foreach (['UPDATE', 'DELETE'] as $action) {
         $pdo->exec('CREATE TRIGGER IF NOT EXISTS transactions_no_' . strtolower($action) . "
             BEFORE $action ON transactions
