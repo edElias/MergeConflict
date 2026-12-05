@@ -98,7 +98,7 @@ require __DIR__ . '/includes/nav.php';
   <?php endforeach; ?>
 </nav>
 
-<form action="inflows.php" method="get" class="d-flex flex-wrap align-items-end gap-2 mb-2" aria-label="Filter planning records">
+<form data-auto-submit action="inflows.php" method="get" class="d-flex flex-wrap align-items-end gap-2 mb-2" aria-label="Filter planning records">
   <?php if ($values['type'] !== ''): ?>
     <input type="hidden" name="type" value="<?= htmlspecialchars($values['type']) ?>">
   <?php endif; ?>
@@ -129,10 +129,10 @@ require __DIR__ . '/includes/nav.php';
       <option value="<?= $key ?>" <?= $values['sort'] === $key ? 'selected' : '' ?>>Sort: <?= htmlspecialchars($label) ?></option>
     <?php endforeach; ?>
   </select>
-  <button type="submit" class="btn btn-outline-primary"><i class="bi bi-funnel me-1" aria-hidden="true"></i>Apply</button>
-  <?php if ($filtering || $filterErrors || planning_list_query($values) !== ''): ?>
-    <a href="inflows.php" class="btn btn-link px-1">Clear filters</a>
-  <?php endif; ?>
+  <?php // Filters apply on change (app.js, data-auto-submit). The hidden button keeps Enter working; ?>
+  <?php // the noscript one is the Apply button for browsers without JavaScript. ?>
+  <button type="submit" class="visually-hidden" tabindex="-1" aria-hidden="true">Apply filters</button>
+  <noscript><button type="submit" class="btn btn-outline-primary"><i class="bi bi-funnel me-1" aria-hidden="true"></i>Apply</button></noscript>
 </form>
 
 <?php if ($filterErrors): ?>
@@ -143,11 +143,17 @@ require __DIR__ . '/includes/nav.php';
   </div>
 <?php endif; ?>
 
-<p class="small text-body-secondary mb-2" role="status">
-  <?= $filtering
-      ? 'Showing ' . count($records) . ' of ' . $total . ' ' . ($total === 1 ? 'record' : 'records')
-      : 'Showing all ' . $total . ' ' . ($total === 1 ? 'record' : 'records') ?>
-</p>
+<?php // "Clear filters" sits beside the count, not in the filter row, so showing it never moves the controls. ?>
+<div class="d-flex flex-wrap align-items-baseline gap-2 mb-2 small">
+  <p class="text-body-secondary mb-0" role="status">
+    <?= $filtering
+        ? 'Showing ' . count($records) . ' of ' . $total . ' ' . ($total === 1 ? 'record' : 'records')
+        : 'Showing all ' . $total . ' ' . ($total === 1 ? 'record' : 'records') ?>
+  </p>
+  <?php if ($filtering || $filterErrors || planning_list_query($values) !== ''): ?>
+    <a href="inflows.php"><i class="bi bi-x-circle me-1" aria-hidden="true"></i>Clear filters</a>
+  <?php endif; ?>
+</div>
 
 <div class="card">
   <div class="table-responsive">

@@ -92,3 +92,45 @@ document.querySelectorAll('[data-code-inputs]').forEach((group) => {
     });
   });
 });
+
+// Filter forms marked data-auto-submit apply as soon as a filter changes, so there is no
+// Apply button (Transactions, Inflows & Commitments). Dropdowns and dates submit on change;
+// text search waits until typing pauses. After the reload, the search box gets the focus
+// back with the cursor at the end, so typing can continue.
+document.querySelectorAll('form[data-auto-submit]').forEach((form) => {
+  const key = 'refocus:' + location.pathname;
+  let timer = null;
+  const submit = (field) => {
+    clearTimeout(timer);
+    try {
+      if (field && field.type === 'search') sessionStorage.setItem(key, field.name);
+    } catch (e) { /* storage unavailable: the filter still applies */ }
+    form.requestSubmit ? form.requestSubmit() : form.submit();
+  };
+
+  form.querySelectorAll('select, input[type="date"]').forEach((field) => {
+    field.addEventListener('change', () => submit(field));
+  });
+
+  form.querySelectorAll('input[type="search"]').forEach((field) => {
+    let last = field.value;
+    field.addEventListener('input', () => {
+      clearTimeout(timer);
+      timer = setTimeout(() => {
+        if (field.value.trim() !== last.trim()) submit(field);
+      }, 500);
+    });
+    // The browser's clear (x) button and Enter both apply right away.
+    field.addEventListener('search', () => { if (field.value !== last) submit(field); });
+  });
+
+  try {
+    const name = sessionStorage.getItem(key);
+    sessionStorage.removeItem(key);
+    const field = name && form.querySelector(`[name="${name}"]`);
+    if (field) {
+      field.focus();
+      field.setSelectionRange(field.value.length, field.value.length);
+    }
+  } catch (e) { /* nothing to restore */ }
+});
