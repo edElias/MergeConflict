@@ -7,9 +7,11 @@ require __DIR__ . '/../public/includes/cash_summary_data.php';
 
 $standardFunds = [
     'General Fund',
-    'Special Revenue Fund',
     'Capital Projects Fund',
-    'Debt Service Fund'
+    'Water Utility Fund',
+    'Transportation Fund',
+    'Grant Fund',
+    'Parks and Recreation Fund',
 ];
 
 $passed = 0;

@@ -1,5 +1,8 @@
 <?php
 require __DIR__ . '/../public/includes/db.php';
+require_once __DIR__ . '/seed_contract.php';
+
+
 
 $pdo->exec('CREATE TABLE IF NOT EXISTS users (
     id            INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -48,28 +51,89 @@ if (!$hasActiveColumn) {
     );
 }
 
-
- // Sprint 1 mock data, allocated across the four supported funds.
- $funds = [
-     ['General Fund', 1500000, 200000, 600000],
-     ['Special Revenue Fund', 1000000, 700000, 400000],
-     ['Capital Projects Fund', 1250000, 500000, 575000],
-     ['Debt Service Fund', 500000, 200000, 300000],
- ];
-
- $stmt = $pdo->prepare(
-     'INSERT OR IGNORE INTO funds
-      (name, opening_balance, restricted_cash, committed_funds)
-      VALUES (?, ?, ?, ?)'
- );
-
- foreach ($funds as $fund) {
-     $stmt->execute($fund);
- }
-
 // Add the newer columns/tables (profile fields, fund type, projections, reset
 // attempts). Same code db.php runs automatically; see public/includes/schema.php.
 ensure_schema($pdo);
+
+// MER-52: Read the approved municipal fund configuration.
+$municipalFunds = seed_read_csv(
+    __DIR__ . '/../data/seed/cedar_hollow/funds.csv'
+);
+
+// MER-52: CSV Validation
+$headerError = seed_header_error($municipalFunds['header'], SEED_FUND_COLUMNS);
+if ($headerError !== null) {
+    throw new RuntimeException("Invalid funds.csv header: $headerError");
+}
+
+$fundErrors = seed_fund_errors($municipalFunds['rows']);
+if ($fundErrors !== []) {
+    $line = array_key_first($fundErrors);
+    $message = implode(' ', $fundErrors[$line]);
+    throw new RuntimeException("Invalid funds.csv row $line: $message");
+}
+
+$fundMetadata = [
+    'GEN' => ['Supports general municipal operations.', 'unrestricted'],
+    'CAP' => ['Funds major municipal construction and improvements.', 'restricted'],
+    'WTR' => ['Supports municipal water service and infrastructure.', 'restricted'],
+    'TRN' => ['Funds street and transportation projects.', 'restricted'],
+    'GRT' => ['Tracks grant funding for eligible programs and projects.', 'restricted'],
+    'PRK' => ['Supports municipal parks and recreation programs.', 'restricted'],
+];
+
+$findByCode = $pdo->prepare('SELECT id FROM funds WHERE fund_code = ?');
+
+// MER-52: Configure the municipal funds while preserving existing fund IDs.
+$configureExisting = $pdo->prepare(
+    'UPDATE funds
+     SET fund_code = ?, opening_balance = ?, opening_balance_date = ?,
+         description = ?, restriction = ?, is_active = 1
+     WHERE name = ? AND fund_code IS NULL'
+);
+
+$insertFund = $pdo->prepare(
+    'INSERT INTO funds
+        (fund_code, opening_balance, opening_balance_date, description, restriction, name, is_active)
+     VALUES (?, ?, ?, ?, ?, ?, 1)'
+);
+
+$pdo->beginTransaction();
+
+try {
+    foreach ($municipalFunds['rows'] as $fund) {
+        $findByCode->execute([$fund['fund_id']]);
+        $existingId = $findByCode->fetchColumn();
+        $findByCode->closeCursor();
+
+        if ($existingId !== false) {
+            continue;
+        }
+
+        [$description, $restriction] = $fundMetadata[$fund['fund_id']];
+
+        $values = [
+            $fund['fund_id'],
+            $fund['opening_balance'],
+            $fund['opening_balance_date'],
+            $description,
+            $restriction,
+            $fund['fund_name'],
+        ];
+
+        $configureExisting->execute($values);
+
+        if ($configureExisting->rowCount() === 0) {
+            $insertFund->execute($values);
+        }
+    }
+
+    $pdo->commit();
+} catch (Throwable $e) {
+    $pdo->rollBack();
+    throw $e;
+}
+
 
 // MER-26: Fill in the mock admin's profile once; later edits from the profile page are kept.
 $pdo->exec("UPDATE users
@@ -82,23 +146,16 @@ $stmt = $pdo->prepare(
      (name, opening_balance, restricted_cash, committed_funds, fund_type, is_active)
      VALUES (?, ?, ?, ?, ?, ?)'
 );
-$stmt->execute(['Downtown Parks Grant', 250000, 250000, 120000, 'custom', 1]);
 $stmt->execute(['Riverfront Festival 2025', 0, 0, 0, 'custom', 0]);
 
-// FIN-02 (MER-49): Restricted cash now comes from each fund's restriction designation.
-// Sample classification: only the General Fund is unrestricted; the special-purpose
-// funds are restricted. Applied once, while all of them still have the default
-// 'unrestricted', so a designation changed on the Edit fund page is kept on later runs.
-$restrictedFunds = ['Special Revenue Fund', 'Capital Projects Fund', 'Debt Service Fund', 'Downtown Parks Grant'];
-$marks = implode(', ', array_fill(0, count($restrictedFunds), '?'));
-$stillDefault = $pdo->prepare("SELECT COUNT(*) FROM funds WHERE name IN ($marks) AND restriction = 'unrestricted'");
-$stillDefault->execute($restrictedFunds);
-$present = $pdo->prepare("SELECT COUNT(*) FROM funds WHERE name IN ($marks)");
-$present->execute($restrictedFunds);
-$count = (int) $present->fetchColumn();
-if ($count > 0 && (int) $stillDefault->fetchColumn() === $count) {
-    $pdo->prepare("UPDATE funds SET restriction = 'restricted' WHERE name IN ($marks)")->execute($restrictedFunds);
-}
+// MER-52: Archive the superseded prototype funds and preserve their history.
+$archivePrototypeFunds = $pdo->prepare(
+    "UPDATE funds
+     SET is_active = 0, archived_at = COALESCE(archived_at, ?)
+     WHERE fund_code IS NULL AND is_active = 1
+       AND name IN ('Special Revenue Fund', 'Debt Service Fund', 'Downtown Parks Grant')"
+);
+$archivePrototypeFunds->execute([date('Y-m-d')]);
 
 // MER-29: Projected 30-day balances — DUMMY VALUES until the ML forecast (MER-17)
 // is ready; the forecast should replace these rows and set source = 'ml'.
@@ -236,43 +293,43 @@ $tables = [
 ];
 
 foreach ($samples as $name => $kinds) {
-    $find = $pdo->prepare('SELECT id FROM funds WHERE name = ?');
+    // Only add prototype samples to active funds outside the municipal configuration.
+    $find = $pdo->prepare(
+        'SELECT id FROM funds WHERE name = ? AND is_active = 1 AND fund_code IS NULL'
+    );
     $find->execute([$name]);
     $fundId = $find->fetchColumn();
+
     if ($fundId === false) {
         continue;
     }
 
     foreach ($kinds as $kind => $rows) {
         [$table, $dateColumn, $titleColumn] = $tables[$kind];
+
         $existing = $pdo->prepare("SELECT COUNT(*) FROM $table WHERE fund_id = ?");
         $existing->execute([$fundId]);
+
         if ((int) $existing->fetchColumn() > 0) {
             continue;
         }
-        
-        // Use the sample description as the commitment name or expected inflow source.
-        // All sample records still keep their description.
 
-        $labelColumn = match ($kind) {
-            'commitments' => ', name',
-            'inflows' => ', source',
-            default => '',
-        };
-        $labelPlaceholder = $labelColumn === '' ? '' : ', ?';
-
+        // Transactions also get a category (TRANS-07).
+        $hasCategory = $kind === 'transactions';
         $insert = $pdo->prepare(
-            "INSERT INTO $table (fund_id, amount, description, $dateColumn$labelColumn)
-             VALUES (?, ?, ?, ?$labelPlaceholder)"
+            "INSERT INTO $table (fund_id, amount, $titleColumn, $dateColumn"
+            . ($hasCategory ? ', category) VALUES (?, ?, ?, ?, ?)' : ') VALUES (?, ?, ?, ?)')
         );
 
-        // Transactions also get a category (TRANS-07); planning records don't have one.
-        $hasCategory = $kind === 'transactions';
-        $insert = $pdo->prepare("INSERT INTO $table (fund_id, amount, $titleColumn, $dateColumn"
-            . ($hasCategory ? ', category) VALUES (?, ?, ?, ?, ?)' : ') VALUES (?, ?, ?, ?)'));
         foreach ($rows as $row) {
             [$amount, $title, $offset] = $row;
-            $insert->execute(array_merge([$fundId, $amount, $title, $day($offset)], $hasCategory ? [$row[3]] : []));
+            $values = [$fundId, $amount, $title, $day($offset)];
+
+            if ($hasCategory) {
+                $values[] = $row[3];
+            }
+
+            $insert->execute($values);
         }
     }
 }

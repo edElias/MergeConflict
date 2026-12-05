@@ -19,6 +19,14 @@ try {
 
     require __DIR__ . '/../public/includes/fund_summary_data.php';
 
+    $pdo->beginTransaction();
+
+    $addCustom = $pdo->prepare(
+        "INSERT INTO funds (name, fund_type, is_active)
+        VALUES (?, 'custom', 1)"
+    );
+    $addCustom->execute(['Fund Summary Test ' . bin2hex(random_bytes(4))]);
+
     $all = getFundSummaries($pdo);
     $standard = getFundSummaries($pdo, 'standard');
     $custom = getFundSummaries($pdo, 'custom');
@@ -37,11 +45,12 @@ try {
             => in_array('custom', $types, true),
         'Inactive funds are not listed'
             => $inactiveCount > 0 && !in_array('Riverfront Festival 2025', $names, true),
-        'Each summary has current balance, committed, and projected 30-day values'
+        'Each summary has numeric balances and a numeric or null projection'
             => array_reduce($all, fn($ok, $f) => $ok
                 && is_numeric($f['current_balance'])
                 && is_numeric($f['committed'])
-                && is_numeric($f['projected_30_day']), true),
+                && array_key_exists('projected_30_day', $f)
+                && ($f['projected_30_day'] === null || is_numeric($f['projected_30_day'])), true),
         'Standard funds are listed before custom funds'
             => array_search('custom', array_column($all, 'fund_type'), true)
                 === count($standard),
@@ -63,8 +72,14 @@ try {
         $allPassed = $allPassed && $passed;
     }
 
-    exit($allPassed ? 0 : 1);
+    $exitCode = $allPassed ? 0 : 1;
 } catch (Throwable $error) {
     fwrite(STDERR, "Fund summary test could not complete: " . $error->getMessage() . "\n");
-    exit(1);
+    $exitCode = 1;
+} finally {
+    if (isset($pdo) && $pdo->inTransaction()) {
+        $pdo->rollBack();
+    }
 }
+
+exit($exitCode);
