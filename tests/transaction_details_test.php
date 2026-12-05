@@ -38,14 +38,9 @@ try {
     $pdo->exec("INSERT INTO funds (name, opening_balance, restricted_cash, committed_funds) VALUES ('TD Fund', 0, 0, 0)");
     $fund = (int) $pdo->lastInsertId();
 
-    // Import provenance columns are still being decided (MER-51); add two of the
-    // recognized ones for this test only.
-    $pdo->exec("ALTER TABLE transactions ADD COLUMN import_source TEXT NOT NULL DEFAULT ''");
-    $pdo->exec("ALTER TABLE transactions ADD COLUMN source_record_id TEXT NOT NULL DEFAULT ''");
-
     $add = $pdo->prepare('INSERT INTO transactions (fund_id, transaction_date, amount, category, description, import_source, source_record_id)
                           VALUES (?, ?, ?, ?, ?, ?, ?)');
-    $add->execute([$fund, '2026-04-02', -250.75, 'Supplies', 'TD printer toner', '', '']);
+    $add->execute([$fund, '2026-04-02', -250.75, 'Supplies', 'TD printer toner', null, null]);
     $manual = (int) $pdo->lastInsertId();
     $add->execute([$fund, '2026-04-03', 182400, 'Property taxes', 'TD county distribution', 'cedar-hollow-seed', 'CH-GEN-0001']);
     $simulated = (int) $pdo->lastInsertId();
