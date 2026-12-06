@@ -1,0 +1,155 @@
+{
+  "dataset": {
+    "name": "Cedar Hollow simulated municipal cash history",
+    "scenario": "cedar-hollow-2022-2025",
+    "dataset_version": "1.0.0",
+    "generator": "ml/simulate_cedar_hollow.py",
+    "generator_version": "1.0.0",
+    "seed": 62,
+    "simulated": true,
+    "ticket": "MER-62"
+  },
+  "context": {
+    "contract": "CivicFunds data contract v0.2: seven columns, fund codes, positive amounts with a type",
+    "category_profile": "Phase 2B canonical categories (17), MER-60 Shared Data Contract v1.0 (proposed)",
+    "mapping_version": "phase2b-v0.2-proposal-1",
+    "mapping_status": "proposed \u2014 pending team review (open item U02)",
+    "source_namespace": "cedar-hollow-sim-v1",
+    "duplicate_key": "(source_namespace, source_record_id)",
+    "currency": "USD",
+    "timezone": "America/Chicago",
+    "coverage_start": "2022-01-01",
+    "coverage_end": "2025-12-31",
+    "opening_balances_as_of": "start of day 2022-01-01; rows dated 2022-01-01 are after the opening",
+    "transaction_date_meaning": "simulated settlement date, organization-local",
+    "opening_total": "18750000.00",
+    "openings": {
+      "GEN": "7050000.00",
+      "CAP": "4250000.00",
+      "WTR": "3600000.00",
+      "TRN": "1650000.00",
+      "GRT": "1000000.00",
+      "PRK": "1200000.00"
+    }
+  },
+  "settings": {
+    "property_tax_2022": 4650000,
+    "sales_tax_2022": 2750000,
+    "payroll_cola_july": {
+      "2022": 0.04,
+      "2023": 0.035,
+      "2024": 0.03,
+      "2025": 0.03
+    },
+    "water_collections_2022": 5000000,
+    "water_rate_index": {
+      "2022": 1.0,
+      "2023": 1.05,
+      "2024": 1.097,
+      "2025": 1.141
+    },
+    "fuel_tax_2022": 1300000,
+    "transfers": {
+      "annual capital contribution": {
+        "from": "GEN",
+        "to": "CAP",
+        "amounts": {
+          "2022": 900000,
+          "2023": 950000,
+          "2024": 1000000,
+          "2025": 1000000
+        }
+      },
+      "payment in lieu of taxes": {
+        "from": "WTR",
+        "to": "GEN",
+        "amounts": {
+          "2022": 360000,
+          "2023": 375000,
+          "2024": 392000,
+          "2025": 410000
+        }
+      },
+      "quarterly operating subsidy": {
+        "from": "GEN",
+        "to": "PRK",
+        "amounts": {
+          "2022": 205000,
+          "2023": 211000,
+          "2024": 217000,
+          "2025": 224000
+        }
+      }
+    },
+    "business_days": "Monday to Friday, except New Year's Day, Independence Day, Thanksgiving, Christmas (observed)"
+  },
+  "counts": {
+    "transactions": 4161,
+    "transactions_by_fund_year": {
+      "CAP 2022": 16,
+      "CAP 2023": 11,
+      "CAP 2024": 30,
+      "CAP 2025": 10,
+      "GEN 2022": 308,
+      "GEN 2023": 312,
+      "GEN 2024": 309,
+      "GEN 2025": 301,
+      "GRT 2022": 38,
+      "GRT 2023": 41,
+      "GRT 2024": 34,
+      "GRT 2025": 39,
+      "PRK 2022": 228,
+      "PRK 2023": 242,
+      "PRK 2024": 239,
+      "PRK 2025": 230,
+      "TRN 2022": 200,
+      "TRN 2023": 210,
+      "TRN 2024": 206,
+      "TRN 2025": 204,
+      "WTR 2022": 254,
+      "WTR 2023": 227,
+      "WTR 2024": 227,
+      "WTR 2025": 245
+    },
+    "transfer_groups": 26,
+    "planning_records": 205,
+    "planning_records_by_kind_status": {
+      "commitment Cancelled": 8,
+      "commitment Completed": 142,
+      "commitment Planned": 9,
+      "expected_inflow Cancelled": 4,
+      "expected_inflow Received": 42
+    },
+    "planning_settlements": 184
+  },
+  "files": {
+    "category_register.csv": {
+      "sha256": "146fa8a4d5819401cf97017688a67216ccfdc84e4bab6d3e68c996076ed17e8d",
+      "rows": 17
+    },
+    "expected_balances.csv": {
+      "sha256": "5ba183ba618a312021ca790a53d1a99437818a4dccb14f4dc03922d8df0baafc",
+      "rows": 6
+    },
+    "funds.csv": {
+      "sha256": "eccd36213743c205564cecdd734a87c085918aa38b6e4a1c51f354dbb93a15f7",
+      "rows": 6
+    },
+    "planning_records.csv": {
+      "sha256": "12201b9992e4e50444df93924284f801731e7de858ed2f51bb4f2679954cbb0a",
+      "rows": 205
+    },
+    "planning_settlements.csv": {
+      "sha256": "a2e5dbd1aca7b557a9b77a64c2d9ca91b726c12ebb39925d3dd4d3e2a3daf2e3",
+      "rows": 184
+    },
+    "transactions.csv": {
+      "sha256": "9d0f471fb1578f4759e4ac9ef044c66abaa9628cd741837c5b0d6c32a0456962",
+      "rows": 4161
+    },
+    "transfer_groups.csv": {
+      "sha256": "e87ac31229ee29db45fb50edef0905e072f2e47e139bc62a061306ae5e357f61",
+      "rows": 26
+    }
+  }
+}

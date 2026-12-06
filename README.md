@@ -226,6 +226,24 @@ confirmed with MER-60). Its README lists the issues found before the full simula
 ```powershell
 php scripts/validate_seed.php data/seed/cedar_hollow/transactions.csv
 php tests/cedar_hollow_seed_test.php
+```
+
+## Cedar Hollow simulated history (MER-62)
+
+`data/simulation/cedar_hollow/` holds the simulated 2022 to 2025 history for the ML
+work: 4,161 posted transactions across the six funds in the seven contract columns,
+opening at $18,750,000.00 on 2022-01-01, plus the planning records known in advance,
+transfer pairs, expected balances, and a manifest with versions and hashes. Categories
+use the 17 Phase 2B names; their mapping to contract v0.2 is proposed, not approved. The
+data is simulated and separate from the 2026 fixtures in `data/seed/cedar_hollow/`. Its
+README documents the openings, patterns, files, and the handoff to ML-01.
+
+```powershell
+python3 ml/simulate_cedar_hollow.py
+python3 ml/test_simulate_cedar_hollow.py
+php scripts/validate_seed.php data/simulation/cedar_hollow/transactions.csv --source=cedar-hollow-sim-v1 --profile=phase2b
+```
+
 ## Edit planning records (PLAN-03)
 
 Each row on **Inflows & Commitments** has an **Edit** link that opens

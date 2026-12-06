@@ -18,6 +18,16 @@ const SEED_CATEGORIES = [
     'Payroll', 'Property taxes', 'Rentals', 'Repairs and maintenance', 'Sales taxes', 'Supplies',
     'Transfers in', 'Transfers out', 'Treatment chemicals', 'Utilities', 'Utility charges',
 ];
+// MER-62: the 17 Phase 2B categories used by the 2022-2025 simulated history
+// (data/simulation/cedar_hollow/). Codes and the proposed mapping to SEED_CATEGORIES are in
+// its category_register.csv. Only validate_seed.php --profile=phase2b uses this list.
+const PHASE2B_CATEGORIES = [
+    'Local tax receipts', 'Licenses and permits', 'Service fees and fines', 'Water service collections',
+    'Transportation distributions', 'Recreation fees', 'Parking receipts', 'Grant reimbursement',
+    'Other nonrecurring receipts', 'Wages and benefits', 'Operating contracts', 'Supplies and maintenance',
+    'Utility operations', 'Capital milestones', 'Emergency response costs', 'Program operations',
+    'Internal transfer',
+];
 // The import source for the Cedar Hollow files: the name given when they're imported.
 const SEED_SOURCE = 'cedar-hollow-seed';
 
@@ -102,7 +112,9 @@ function seed_fund_errors(array $rows): array
 // $imported holds [source => [source_record_id => true]] already imported; each accepted
 // row is added, so a later row with the same source and ID is a duplicate. The same ID
 // from a different source is not. Dates after $today (default: today) are rejected.
-function seed_transaction_errors(array $rows, array $funds, string $source, array &$imported, ?string $today = null): array
+// $categories is the controlled category list (default: contract v0.2).
+function seed_transaction_errors(array $rows, array $funds, string $source, array &$imported, ?string $today = null,
+    array $categories = SEED_CATEGORIES): array
 {
     $today ??= date('Y-m-d');
     $rejected = [];
@@ -149,8 +161,10 @@ function seed_transaction_errors(array $rows, array $funds, string $source, arra
 
         if ($row['category'] === '') {
             $errors['category'] = 'Enter a category.';
-        } elseif (!in_array($row['category'], SEED_CATEGORIES, true)) {
-            $errors['category'] = 'Use a category from the controlled list (data/seed/cedar_hollow/README.md).';
+        } elseif (!in_array($row['category'], $categories, true)) {
+            $errors['category'] = $categories === SEED_CATEGORIES
+                ? 'Use a category from the controlled list (data/seed/cedar_hollow/README.md).'
+                : 'Use a category from the Phase 2B list (data/simulation/cedar_hollow/README.md).';
         }
 
         if ($row['description'] === '') {
