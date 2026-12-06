@@ -33,6 +33,7 @@ require __DIR__ . '/includes/nav.php';
 <div class="d-flex flex-wrap align-items-center gap-2 mb-1">
   <h1 class="h3 mb-0 me-auto">Transactions</h1>
   <button type="button" class="btn btn-sm btn-outline-secondary" disabled><i class="bi bi-download me-1"></i>Export CSV</button>
+  <a href="transaction_import.php" class="btn btn-sm btn-outline-primary"><i class="bi bi-upload me-1" aria-hidden="true"></i>Import CSV</a>
   <a href="transaction_new.php" class="btn btn-sm btn-primary"><i class="bi bi-plus-lg me-1"></i>Add transaction</a>
 </div>
 <p class="text-body-secondary mb-4">All recorded money in and out across funds.</p>
