@@ -3,10 +3,13 @@
 //
 //   php scripts/validate_seed.php data/seed/cedar_hollow/transactions.csv
 //   php scripts/validate_seed.php data/seed/cedar_hollow/test_cases.csv --after=data/seed/cedar_hollow/transactions.csv
+//   php scripts/validate_seed.php data/simulation/cedar_hollow/transactions.csv --source=cedar-hollow-sim-v1 --profile=phase2b
 //
 // Funds come from funds.csv in the same folder. --source names the import source
-// (default cedar-hollow-seed). --after treats another file's accepted rows as already
-// imported from that source, so reusing their source record IDs counts as a duplicate.
+// (default cedar-hollow-seed). --profile=phase2b checks categories against the Phase 2B
+// list (MER-62 simulated history) instead of contract v0.2's. --after treats another
+// file's accepted rows as already imported from that source, so reusing their source
+// record IDs counts as a duplicate.
 // Prints each rejected row with its reasons, then each fund's totals for the accepted
 // rows. Exits with 1 when anything is rejected. Nothing is written to the database.
 
@@ -20,8 +23,11 @@ require __DIR__ . '/seed_contract.php';
 $file = null;
 $after = [];
 $source = SEED_SOURCE;
+$categories = SEED_CATEGORIES;
 foreach (array_slice($argv, 1) as $arg) {
-    if (str_starts_with($arg, '--after=')) {
+    if ($arg === '--profile=phase2b') {
+        $categories = PHASE2B_CATEGORIES;
+    } elseif (str_starts_with($arg, '--after=')) {
         $after[] = substr($arg, strlen('--after='));
     } elseif (str_starts_with($arg, '--source=')) {
         $source = substr($arg, strlen('--source='));
@@ -30,7 +36,7 @@ foreach (array_slice($argv, 1) as $arg) {
     }
 }
 if ($file === null || $source === '') {
-    fwrite(STDERR, "Usage: php scripts/validate_seed.php <transactions.csv> [--source=<name>] [--after=<already-imported.csv>]\n");
+    fwrite(STDERR, "Usage: php scripts/validate_seed.php <transactions.csv> [--source=<name>] [--profile=phase2b] [--after=<already-imported.csv>]\n");
     exit(2);
 }
 
@@ -50,7 +56,7 @@ $funds = array_column($fundsFile['rows'], 'opening_balance_date', 'fund_id');
 
 $imported = [];
 foreach ($after as $path) {
-    seed_transaction_errors(seed_read_csv($path)['rows'], $funds, $source, $imported);
+    seed_transaction_errors(seed_read_csv($path)['rows'], $funds, $source, $imported, null, $categories);
 }
 
 $csv = seed_read_csv($file);
@@ -58,7 +64,7 @@ if ($problem = seed_header_error($csv['header'], SEED_TRANSACTION_COLUMNS)) {
     echo "Rejected the whole file: $problem\n";
     exit(1);
 }
-$rejected = seed_transaction_errors($csv['rows'], $funds, $source, $imported);
+$rejected = seed_transaction_errors($csv['rows'], $funds, $source, $imported, null, $categories);
 
 foreach ($rejected as $line => $errors) {
     foreach ($errors as $field => $message) {

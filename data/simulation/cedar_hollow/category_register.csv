@@ -1,0 +1,18 @@
+code,phase2b_name,typical_direction,proposed_v02_category,mapping_status
+R01,Local tax receipts,inflow,Property taxes or Sales taxes (by description),proposed — pending team review
+R02,Licenses and permits,inflow,Fees and permits,proposed — pending team review
+R03,Service fees and fines,inflow,Charges for services,proposed — pending team review
+R04,Water service collections,inflow,Utility charges,proposed — pending team review
+R05,Transportation distributions,inflow,Intergovernmental,proposed — pending team review
+R06,Recreation fees,inflow,Charges for services or Rentals (by description),proposed — pending team review
+R07,Parking receipts,inflow,Charges for services,proposed — pending team review
+R08,Grant reimbursement,inflow,Grants,proposed — pending team review
+R09,Other nonrecurring receipts,inflow,Bond proceeds (bond draws); no v0.2 equivalent for other receipts,proposed — pending team review
+E01,Wages and benefits,outflow,Payroll,proposed — pending team review
+E02,Operating contracts,outflow,Contracted services,proposed — pending team review
+E03,Supplies and maintenance,outflow,Supplies or Repairs and maintenance (by description),proposed — pending team review
+E04,Utility operations,outflow,Utilities or Treatment chemicals (by description),proposed — pending team review
+E05,Capital milestones,outflow,Capital improvements or Engineering services (by description),proposed — pending team review
+E06,Emergency response costs,outflow,Repairs and maintenance (no v0.2 equivalent),proposed — pending team review
+E07,Program operations,outflow,Grant program costs,proposed — pending team review
+T01,Internal transfer,paired inflow/outflow,Transfers in (inflow leg) or Transfers out (outflow leg),proposed — pending team review
