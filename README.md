@@ -244,6 +244,31 @@ python3 ml/test_simulate_cedar_hollow.py
 php scripts/validate_seed.php data/simulation/cedar_hollow/transactions.csv --source=cedar-hollow-sim-v1 --profile=phase2b
 ```
 
+## Prepared history for forecasting (MER-63, ML-01)
+
+`ml/prepare.py` checks the simulated history's version and file hashes, validates every
+record (invalid ones are reported with line and reason and left out), reconciles all six
+funds to the cent, and writes the organization-wide daily and weekly cash flow, split into
+scheduled and unscheduled activity, to `data/prepared/cedar_hollow/` with a validation
+report, a reconciliation report, and a manifest of versions, hashes, and transformations.
+Its `as_of`, `horizon_groups`, and `outcomes` functions give the forecasting tickets the
+leakage-safe view at any forecast origin. Its README documents the rules, the week
+conventions, the chronology, and the limitations.
+
+`prepare.py` and its test need only Python 3. The model tickets use the pinned packages in
+`ml/requirements.txt`; create the virtual environment once (`.venv/` is ignored by Git; on
+macOS use `python3 -m venv .venv` and `.venv/bin/python`):
+
+```powershell
+py -3 -m venv .venv
+.venv\Scripts\python -m pip install -r ml/requirements.txt
+```
+
+```powershell
+python ml/prepare.py
+python ml/test_prepare.py
+```
+
 ## Edit planning records (PLAN-03)
 
 Each row on **Inflows & Commitments** has an **Edit** link that opens

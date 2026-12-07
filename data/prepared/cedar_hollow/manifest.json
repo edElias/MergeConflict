@@ -1,0 +1,129 @@
+{
+  "preparation": {
+    "ticket": "MER-63 (ML-01)",
+    "script": "ml/prepare.py",
+    "preparation_version": "1.0.0",
+    "simulated": true
+  },
+  "dataset": {
+    "name": "Cedar Hollow simulated municipal cash history",
+    "scenario": "cedar-hollow-2022-2025",
+    "dataset_version": "1.0.0",
+    "generator": "ml/simulate_cedar_hollow.py",
+    "generator_version": "1.0.0",
+    "seed": 62,
+    "simulated": true,
+    "source_namespace": "cedar-hollow-sim-v1",
+    "coverage_start": "2022-01-01",
+    "coverage_end": "2025-12-31",
+    "currency": "USD",
+    "timezone": "America/Chicago",
+    "manifest_sha256": "a898220167d46d04d8f63fdc2cdcf9c18b224325d94bd5bc3f935bd68cce25b8",
+    "identity_verified": true
+  },
+  "inputs": {
+    "category_register.csv": {
+      "sha256": "146fa8a4d5819401cf97017688a67216ccfdc84e4bab6d3e68c996076ed17e8d",
+      "rows": 17
+    },
+    "expected_balances.csv": {
+      "sha256": "5ba183ba618a312021ca790a53d1a99437818a4dccb14f4dc03922d8df0baafc",
+      "rows": 6
+    },
+    "funds.csv": {
+      "sha256": "eccd36213743c205564cecdd734a87c085918aa38b6e4a1c51f354dbb93a15f7",
+      "rows": 6
+    },
+    "planning_records.csv": {
+      "sha256": "12201b9992e4e50444df93924284f801731e7de858ed2f51bb4f2679954cbb0a",
+      "rows": 205
+    },
+    "planning_settlements.csv": {
+      "sha256": "a2e5dbd1aca7b557a9b77a64c2d9ca91b726c12ebb39925d3dd4d3e2a3daf2e3",
+      "rows": 184
+    },
+    "transactions.csv": {
+      "sha256": "9d0f471fb1578f4759e4ac9ef044c66abaa9628cd741837c5b0d6c32a0456962",
+      "rows": 4161
+    },
+    "transfer_groups.csv": {
+      "sha256": "e87ac31229ee29db45fb50edef0905e072f2e47e139bc62a061306ae5e357f61",
+      "rows": 26
+    }
+  },
+  "result": {
+    "conforms": true,
+    "invalid_records": 0,
+    "reconciliation": "passed"
+  },
+  "counts": {
+    "ledger_rows_valid": 4161,
+    "ledger_rows_by_role": {
+      "unscheduled": 3925,
+      "scheduled": 184,
+      "transfer": 52
+    },
+    "planning_records_valid": 205,
+    "settlements_valid": 184,
+    "transfer_groups_valid": 26,
+    "daily_rows": 1461,
+    "weekly_rows": 210
+  },
+  "chronology": {
+    "origin": "end of local day t; targets t+1..t+30",
+    "horizon_groups": "t+1..t+7, t+8..t+14, t+15..t+21, t+22..t+28, t+29..t+30",
+    "train_outcomes": [
+      "2022-01-01",
+      "2023-12-31"
+    ],
+    "development_origins": [
+      "2024-01-01",
+      "2025-06-01"
+    ],
+    "final_scoring_origins": [
+      "2025-07-01",
+      "2025-12-01"
+    ],
+    "demonstration_origin": "2025-10-31"
+  },
+  "conventions": {
+    "money": "dollars with two decimals in files, integer cents in memory",
+    "opening_cash": "18750000.00 at start of day 2022-01-01",
+    "daily": "every calendar day of coverage; days without activity are zero",
+    "weekly": "ISO 8601 weeks, Monday to Sunday, labelled by iso_year and iso_week; the first and last weeks are partial (see days)",
+    "internal_transfers": "excluded from inflows/outflows/net; amount moved shown separately",
+    "scheduled": "a ledger row that settled a planning record (planning_settlements.csv)"
+  },
+  "transformations": [
+    "Verify dataset identity: manifest dataset_version 1.0.0, source namespace cedar-hollow-sim-v1, and the SHA-256 and row count of each of the seven data files.",
+    "Read the reference files (manifest coverage, funds and openings, category register, expected balances); a structural error there stops preparation.",
+    "Validate every ledger row: identity, date, fund, transaction type, amount, category and direction, description. Invalid rows are reported and excluded.",
+    "Validate planning records, then settlements against valid ledger rows and planning records, then each record's final status against its settlement. Ledger rows named by an invalid settlement are reported and excluded.",
+    "Validate transfer groups against valid ledger rows; Internal transfer rows that are not a leg of a valid group are reported and excluded.",
+    "Convert amounts to integer cents and sign them by transaction type (inflow +, outflow -).",
+    "Classify each valid ledger row: internal transfer leg, scheduled (settled a planning record), or unscheduled (everything else).",
+    "Sum organization-wide by calendar day over every day of coverage, keeping days with no activity as zero. Internal transfers are left out of inflows and outflows (both legs net to zero) and reported separately as the amount moved. Closing cash = opening total + cumulative net.",
+    "Reconcile each fund and the six-fund total with expected_balances.csv at every balance date and for total inflows and outflows, and the daily closing cash with the expected organization totals.",
+    "Sum the daily series by ISO week (Monday to Sunday); the first and last weeks are partial.",
+    "Write the reports, tables and this manifest; output hashes are recorded below."
+  ],
+  "not_done": "No smoothing, clipping, winsorising, outlier removal, interpolation or gap filling, and no correction of planning records with hindsight. Scheduled amounts and dates are kept as recorded.",
+  "outputs": {
+    "validation_report.json": {
+      "sha256": "fda11700b105a5babf954a33eebd93569b628aa822f7adc032041e1e0242fd8e",
+      "rows": 0
+    },
+    "reconciliation_report.csv": {
+      "sha256": "048282fa93720229a24c990255f0e78a754dfc4933f139de0716f14e92de8a73",
+      "rows": 61
+    },
+    "daily_cash_flow.csv": {
+      "sha256": "c9d50066c89b43fa57271d43fbcead818677e4d7ec7babaea1e2fdc9fcb54926",
+      "rows": 1461
+    },
+    "weekly_cash_flow.csv": {
+      "sha256": "f628c044b3351e8b7731ca5f6f43ed3e20c9b54e74f928ceb37a2fc0a7fce57d",
+      "rows": 210
+    }
+  }
+}
