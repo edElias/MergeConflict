@@ -44,12 +44,18 @@ $upcoming = getUpcomingActivity($pdo);
 require_once __DIR__ . '/includes/forecast_current_data.php';
 $forecast = getCurrentForecast($pdo);
 
+// DASH-05 (MER-72): Active alerts from the same forecast, shown at the top and in the sidebar.
+require_once __DIR__ . '/includes/alert_view.php';
+$activeAlerts = getActiveAlerts($pdo, $forecast);
+
 require __DIR__ . '/includes/header.php';
 require __DIR__ . '/includes/nav.php';
 ?>
 <div class="d-flex flex-wrap justify-content-between align-items-center mb-4 gap-2">
   <h1 class="h3 mb-0">Organization dashboard</h1>
 </div>
+
+<?= alert_panel_html($activeAlerts) ?>
 
 <?php require __DIR__ . '/includes/cash_summary.php'; ?>
 
