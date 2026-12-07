@@ -76,6 +76,17 @@ check(!isset($fundNames['CAP']) || str_contains($page, $fundNames['CAP']), 'Fund
 check(str_contains($page, '<svg class="forecast-chart"') && str_contains($page, 'forecast-band'),
     'Chart is drawn with the range band');
 check(str_contains($page, '80% range (estimate): $24,513,000.25 to $25,380,918.90'), 'Page shows the final cash range');
+
+// Hover readout data: one point per date, already formatted, matching the run.
+preg_match('/data-forecast-chart="([^"]+)"/', $page, $m);
+$hover = json_decode(html_entity_decode($m[1] ?? ''), true);
+check(count($hover['points'] ?? []) === 6, 'Chart carries hover values for the reference date and the five week ends');
+$lastPoint = end($hover['points']);
+check(($hover['points'][0]['ml'] ?? null) === '$21,260,160.02' && $hover['points'][0]['range'] === null,
+    'The first hover point is the starting cash, with no range');
+check($lastPoint['title'] === 'Nov 30, 2025' && $lastPoint['ml'] === '$24,897,644.70' && $lastPoint['known'] === '$23,356,794.34'
+    && $lastPoint['range'] === '$24,513,000.25 to $25,380,918.90' && $hover['range_label'] === '80% range (estimate)',
+    'The last hover point shows the projected cash, its range, and the known-only balance');
 check(!str_contains($page, 'chart-placeholder') && !str_contains($page, '90 days'), 'No placeholder chart or disabled horizons');
 
 // Week 5 (a weekend) has a real $0.00 ML estimate and is shown as one.

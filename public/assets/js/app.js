@@ -134,3 +134,103 @@ document.querySelectorAll('form[data-auto-submit]').forEach((form) => {
     }
   } catch (e) { /* nothing to restore */ }
 });
+
+// ML-04 / DASH-04: Forecast chart readout. Hovering over the chart (or using the left and right
+// arrow keys when it has focus) shows the values at the nearest point: the date, the balance
+// with the ML estimate, its range, and the known-only balance. The forecast is weekly, so the
+// readout snaps to the reference date or a week's end rather than inventing values in between.
+document.querySelectorAll('[data-forecast-chart]').forEach((wrap) => {
+  const svg = wrap.querySelector('svg');
+  const tip = wrap.querySelector('.forecast-tooltip');
+  const hover = svg.querySelector('.forecast-hover');
+  const guide = hover.querySelector('.forecast-hover-line');
+  const dotMl = hover.querySelector('.forecast-hover-ml');
+  const dotKnown = hover.querySelector('.forecast-hover-known');
+  const { points, range_label: rangeLabel } = JSON.parse(wrap.dataset.forecastChart);
+  const box = svg.viewBox.baseVal;
+  let current = -1;
+
+  const row = (label, value, className) => {
+    const line = document.createElement('div');
+    if (className) line.className = className;
+    const name = document.createElement('span');
+    name.className = 'text-body-secondary';
+    name.textContent = label + ': ';
+    line.append(name, value);
+    return line;
+  };
+
+  const show = (i) => {
+    current = i;
+    const p = points[i];
+    guide.setAttribute('x1', p.x);
+    guide.setAttribute('x2', p.x);
+    dotMl.setAttribute('cx', p.x);
+    dotMl.setAttribute('cy', p.y_ml);
+    dotKnown.setAttribute('cx', p.x);
+    dotKnown.setAttribute('cy', p.y_known);
+    hover.setAttribute('visibility', 'visible');
+
+    const title = document.createElement('div');
+    title.className = 'fw-semibold';
+    title.textContent = p.title;
+    const note = document.createElement('div');
+    note.className = 'text-body-secondary mb-1';
+    note.textContent = p.note;
+    tip.replaceChildren(title, note, row('With ML estimate', p.ml, 'fw-semibold'));
+    if (p.range) tip.append(row(rangeLabel, p.range));
+    tip.append(row('Known only', p.known));
+
+    // Place the readout beside the point, on whichever side has room. When neither side does
+    // (the narrow dashboard chart), center it over the point above the chart, kept in bounds.
+    tip.hidden = false;
+    tip.style.maxWidth = svg.clientWidth + 'px'; // wrap rather than spill out of a narrow chart
+    const scale = svg.clientWidth / box.width;
+    const px = p.x * scale;
+    const py = Math.min(p.y_ml, p.y_known) * scale;
+    const w = tip.offsetWidth;
+    const h = tip.offsetHeight;
+    const gap = 14;
+    let left;
+    let top = py - h / 2;
+    if (px + gap + w <= svg.clientWidth) {
+      left = px + gap;
+    } else if (px - gap - w >= 0) {
+      left = px - gap - w;
+    } else {
+      left = Math.max(0, Math.min(svg.clientWidth - w, px - w / 2));
+      top = -h - 6;
+    }
+    tip.style.left = left + 'px';
+    tip.style.top = top + 'px';
+  };
+
+  const hide = () => {
+    current = -1;
+    hover.setAttribute('visibility', 'hidden');
+    tip.hidden = true;
+  };
+
+  svg.addEventListener('pointermove', (event) => {
+    const rect = svg.getBoundingClientRect();
+    const x = (event.clientX - rect.left) / rect.width * box.width;
+    let nearest = 0;
+    points.forEach((p, i) => {
+      if (Math.abs(p.x - x) < Math.abs(points[nearest].x - x)) nearest = i;
+    });
+    if (nearest !== current) show(nearest);
+  });
+  svg.addEventListener('pointerleave', () => { if (document.activeElement !== wrap) hide(); });
+
+  wrap.addEventListener('focus', () => show(current < 0 ? points.length - 1 : current));
+  wrap.addEventListener('blur', hide);
+  wrap.addEventListener('keydown', (event) => {
+    const step = { ArrowLeft: -1, ArrowRight: 1 }[event.key];
+    if (step) {
+      event.preventDefault();
+      show(Math.max(0, Math.min(points.length - 1, current + step)));
+    } else if (event.key === 'Escape') {
+      hide();
+    }
+  });
+});

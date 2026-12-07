@@ -152,5 +152,30 @@ function forecast_chart_svg(array $run, bool $compact = false): string
         }
     }
 
-    return $svg . '</svg>';
+    // Hover readout (app.js): a guide line and markers that move to the nearest point.
+    $svg .= '<g class="forecast-hover" visibility="hidden" aria-hidden="true">'
+        . '<line class="forecast-hover-line" y1="' . $top . '" y2="' . ($height - $bottom) . '"/>'
+        . '<circle class="forecast-hover-known" r="' . ($compact ? 3 : 4.5) . '"/>'
+        . '<circle class="forecast-hover-ml" r="' . ($compact ? 3 : 4.5) . '"/></g>';
+    $svg .= '</svg>';
+
+    // The value at each point, already formatted, for the hover readout.
+    $rangeLabel = forecast_range_label($run);
+    $points = [];
+    foreach ($dates as $i => $date) {
+        $points[] = [
+            'x' => $x($i), 'y_ml' => $y($withMl[$i]), 'y_known' => $y($known[$i]),
+            'title' => format_date($date),
+            'note' => $i === 0 ? 'Starting cash (reference date)' : 'End of week ' . $i,
+            'ml' => forecast_currency($withMl[$i]),
+            'known' => forecast_currency($known[$i]),
+            'range' => $hasRange && $i > 0 ? forecast_currency($lower[$i]) . ' to ' . forecast_currency($upper[$i]) : null,
+        ];
+    }
+    $data = ['points' => $points, 'range_label' => $rangeLabel];
+
+    return '<div class="forecast-chart-wrap" tabindex="0" data-forecast-chart="'
+        . htmlspecialchars(json_encode($data, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE)) . '"'
+        . ' aria-label="Projected cash chart. Hover, or use the left and right arrow keys, to read each week.">'
+        . $svg . '<div class="forecast-tooltip" role="status" aria-live="polite" hidden></div></div>';
 }

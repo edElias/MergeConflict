@@ -245,3 +245,48 @@
   background: var(--cash-free);
   opacity: 0.15;
 }
+
+/* Forecast chart hover readout (app.js). */
+.forecast-chart-wrap {
+  position: relative;
+  border-radius: var(--bs-border-radius);
+}
+
+.forecast-chart-wrap:focus-visible {
+  outline: 2px solid var(--cash-free);
+  outline-offset: 2px;
+}
+
+.forecast-hover-line {
+  stroke: var(--bs-secondary-color);
+  stroke-width: 1;
+  stroke-dasharray: 3 3;
+}
+
+.forecast-hover-ml,
+.forecast-hover-known {
+  stroke: var(--bs-body-bg);
+  stroke-width: 2;
+}
+
+.forecast-hover-ml {
+  fill: var(--cash-free);
+}
+
+.forecast-hover-known {
+  fill: var(--bs-secondary-color);
+}
+
+.forecast-tooltip {
+  position: absolute;
+  z-index: 10;
+  padding: 0.5rem 0.625rem;
+  background: var(--bs-body-bg);
+  border: 1px solid var(--bs-border-color);
+  border-radius: var(--bs-border-radius);
+  box-shadow: var(--bs-box-shadow-sm);
+  font-size: 0.8125rem;
+  line-height: 1.35;
+  width: max-content; /* natural width; app.js caps it at the chart's width */
+  pointer-events: none;
+}
