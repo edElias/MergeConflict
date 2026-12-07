@@ -307,6 +307,21 @@ the evidence on overdue records, and the limitations. The data is simulated.
 .venv\Scripts\python -m unittest discover -s ml -p "test_*.py"
 ```
 
+## Saved forecast run in CivicFunds (MER-66)
+
+`getForecastRun()` in `includes/forecast_run_data.php` reads and validates the saved forecast
+(`data/forecast/cedar_hollow/combined_forecast.json`), and `forecast_run.php` returns the same
+result as JSON to signed-in users. PHP only reads the file: it never runs Python. A missing or
+invalid file is reported as "forecast unavailable" with a reason and no numbers. The Forecast
+page and dashboard preview are not connected yet (MER-67, MER-71). The interface is documented
+in `docs/forecast_interface.md`.
+
+```powershell
+php tests/forecast_run_test.php
+php tests/forecast_run_real_test.php
+php tests/forecast_run_endpoint_test.php
+```
+
 ## Edit planning records (PLAN-03)
 
 Each row on **Inflows & Commitments** has an **Edit** link that opens
