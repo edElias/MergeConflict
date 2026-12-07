@@ -135,7 +135,7 @@ require __DIR__ . '/includes/nav.php';
 </div>
 
 <p class="small text-body-secondary mt-3 mb-0">
-  Projected 30-day balances are placeholder estimates until the cash-flow forecast is available.
+  Projected 30-day balances are placeholder values, not forecasts. The 30-day <a href="forecast.php">forecast</a> is organization-wide only.
 </p>
 <?php
 require __DIR__ . '/includes/nav_end.php';

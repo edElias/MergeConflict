@@ -39,6 +39,10 @@ $funds = getFundSummaries($pdo);
 require_once __DIR__ . '/includes/upcoming_activity_data.php';
 $upcoming = getUpcomingActivity($pdo);
 
+// DASH-04 (MER-71): Preview of the same saved forecast run the Forecast page shows.
+require_once __DIR__ . '/includes/forecast_run_data.php';
+$forecast = getForecastRun();
+
 require __DIR__ . '/includes/header.php';
 require __DIR__ . '/includes/nav.php';
 ?>
@@ -73,13 +77,7 @@ require __DIR__ . '/includes/nav.php';
     </div>
   </div>
   <div class="col-12 col-xl-4">
-    <div class="card h-100">
-      <div class="card-header bg-body">30-day forecast</div>
-      <div class="card-body d-flex flex-column justify-content-center gap-2">
-        <div class="chart-placeholder rounded"></div>
-        <p class="text-body-secondary small text-center mb-0">30-day forecast chart (later sprint)</p>
-      </div>
-    </div>
+    <?php require __DIR__ . '/includes/forecast_preview.php'; ?>
   </div>
 </div>
 <?php
