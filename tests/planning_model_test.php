@@ -12,6 +12,7 @@ require __DIR__ . '/../public/includes/planning_edit_data.php';
 require __DIR__ . '/../public/includes/cash_summary_data.php';
 require __DIR__ . '/../public/includes/expected_inflow_data.php';
 require __DIR__ . '/../public/includes/fund_info_data.php';
+require __DIR__ . '/../public/includes/fund_archive_data.php';
 
 $passed = 0;
 $failed = 0;
@@ -125,11 +126,14 @@ try {
 
     // Funds page, dashboard, and planning views use the same records. Records saved on a
     // fund before it was archived stay stored but leave the active views.
+    // A record can only be saved on an active fund, so reactivate the fund, save, and archive it again.
     $committedTotal = (float) getCashSummary($pdo)['committed_funds'];
+    reactivate_fund($pdo, $archived);
     $pdo->prepare("INSERT INTO commitments (fund_id, amount, commitment_date, name) VALUES (?, 700, ?, 'Archived commitment')")
         ->execute([$archived, $day(5)]);
     $pdo->prepare("INSERT INTO expected_inflows (fund_id, amount, expected_date, source) VALUES (?, 300, ?, 'Archived inflow')")
         ->execute([$archived, $day(5)]);
+    archive_fund($pdo, $archived);
     $fundsPage = getFundSummaries($pdo);
     $planned = $pdo->query("SELECT fund_id, SUM(amount) FROM commitments WHERE status = 'Planned' GROUP BY fund_id")->fetchAll(PDO::FETCH_KEY_PAIR);
     check(array_filter($fundsPage, fn($f) => !same((float) $f['committed'], (float) ($planned[$f['id']] ?? 0))) === [],
