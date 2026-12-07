@@ -3,3 +3,5 @@
 data/simulation/** -text
 data/prepared/** -text
 data/models/cedar_hollow/** -text
+# MER-66: the saved forecast run's contract requires LF line endings.
+data/forecast/** -text

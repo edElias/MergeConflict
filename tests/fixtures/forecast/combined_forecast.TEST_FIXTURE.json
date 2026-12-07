@@ -1,0 +1,163 @@
+{
+  "schema_version": "1.0",
+  "document": "civicfunds.combined_forecast",
+  "scenario": "cedar-hollow-demo",
+  "simulated": true,
+  "reference_date": "2025-10-31",
+  "timezone": "America/Chicago",
+  "horizon_days": 30,
+  "generated_at": "2026-12-07T00:00:00Z",
+  "currency": "USD",
+  "dataset": {
+    "source_namespace": "cedar-hollow-sim-v1",
+    "version": "1.0.0",
+    "preparation_version": "1.0.0"
+  },
+  "model": {
+    "id": "cedar-hollow-org-residual",
+    "version": "1.0.0",
+    "artifact_sha256": "f89c85fde42d1bfd7425a8cf6bfbc90b9afe7d60ef76934dcc4b0f3409f82b12",
+    "interval_nominal_coverage": "0.80"
+  },
+  "starting_cash": "21260160.02",
+  "weeks": [
+    {
+      "week": 1,
+      "first_day": "2025-11-01",
+      "last_day": "2025-11-07",
+      "days": 7,
+      "known_inflows": "0.00",
+      "known_outflows": "0.00",
+      "ml_estimated_net": "-184048.96",
+      "ml_estimated_net_lower": "-326119.47",
+      "ml_estimated_net_upper": "-36943.55",
+      "ending_balance_known_only": "21260160.02",
+      "ending_balance_with_ml": "21076111.06"
+    },
+    {
+      "week": 2,
+      "first_day": "2025-11-08",
+      "last_day": "2025-11-14",
+      "days": 7,
+      "known_inflows": "2500000.00",
+      "known_outflows": "0.00",
+      "ml_estimated_net": "1514676.50",
+      "ml_estimated_net_lower": "1370042.00",
+      "ml_estimated_net_upper": "1661781.91",
+      "ending_balance_known_only": "23760160.02",
+      "ending_balance_with_ml": "25090787.56"
+    },
+    {
+      "week": 3,
+      "first_day": "2025-11-15",
+      "last_day": "2025-11-21",
+      "days": 7,
+      "known_inflows": "0.00",
+      "known_outflows": "707023.81",
+      "ml_estimated_net": "43239.77",
+      "ml_estimated_net_lower": "-100274.92",
+      "ml_estimated_net_upper": "190345.18",
+      "ending_balance_known_only": "23053136.21",
+      "ending_balance_with_ml": "24427003.52"
+    },
+    {
+      "week": 4,
+      "first_day": "2025-11-22",
+      "last_day": "2025-11-28",
+      "days": 7,
+      "known_inflows": "303658.13",
+      "known_outflows": "0.00",
+      "ml_estimated_net": "166983.05",
+      "ml_estimated_net_lower": "23468.36",
+      "ml_estimated_net_upper": "314088.46",
+      "ending_balance_known_only": "23356794.34",
+      "ending_balance_with_ml": "24897644.70"
+    },
+    {
+      "week": 5,
+      "first_day": "2025-11-29",
+      "last_day": "2025-11-30",
+      "days": 2,
+      "known_inflows": "0.00",
+      "known_outflows": "0.00",
+      "ml_estimated_net": "0.00",
+      "ml_estimated_net_lower": "0.00",
+      "ml_estimated_net_upper": "0.00",
+      "ending_balance_known_only": "23356794.34",
+      "ending_balance_with_ml": "24897644.70"
+    }
+  ],
+  "known_items": [
+    {
+      "planning_id": "CHS-PI-0180",
+      "kind": "expected_inflow",
+      "fund_id": "CAP",
+      "name": "2025 general obligation bond proceeds, draw 2",
+      "amount": "2500000.00",
+      "effective_date": "2025-11-12",
+      "week": 2
+    },
+    {
+      "planning_id": "CHS-PC-0186",
+      "kind": "commitment",
+      "fund_id": "TRN",
+      "name": "2025 street resurfacing program, retainage release",
+      "amount": "37500.00",
+      "effective_date": "2025-11-17",
+      "week": 3
+    },
+    {
+      "planning_id": "CHS-PC-0170",
+      "kind": "commitment",
+      "fund_id": "GRT",
+      "name": "Riverside trail connector, pay application 6",
+      "amount": "47500.00",
+      "effective_date": "2025-11-20",
+      "week": 3
+    },
+    {
+      "planning_id": "CHS-PC-0191",
+      "kind": "commitment",
+      "fund_id": "CAP",
+      "name": "Public works facility expansion, pay application 5",
+      "amount": "622023.81",
+      "effective_date": "2025-11-21",
+      "week": 3
+    },
+    {
+      "planning_id": "CHS-PI-0204",
+      "kind": "expected_inflow",
+      "fund_id": "GRT",
+      "name": "Community development block grant, reimbursement claim 15",
+      "amount": "85733.63",
+      "effective_date": "2025-11-28",
+      "week": 4
+    },
+    {
+      "planning_id": "CHS-PI-0205",
+      "kind": "expected_inflow",
+      "fund_id": "GRT",
+      "name": "Riverside trail connector grant, reimbursement claim 1",
+      "amount": "217924.50",
+      "effective_date": "2025-11-28",
+      "week": 4
+    }
+  ],
+  "overdue_items": [
+    {
+      "planning_id": "CHS-PC-0190",
+      "kind": "commitment",
+      "fund_id": "CAP",
+      "name": "Public works facility expansion, pay application 4",
+      "amount": "497619.05",
+      "effective_date": "2025-10-21"
+    }
+  ],
+  "totals": {
+    "known_inflows": "2803658.13",
+    "known_outflows": "707023.81",
+    "ml_estimated_net": "1540850.36",
+    "ending_balance_known_only": "23356794.34",
+    "ending_balance_with_ml": "24897644.70"
+  }
+}
