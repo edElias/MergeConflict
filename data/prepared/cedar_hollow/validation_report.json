@@ -1,0 +1,27 @@
+{
+  "rules": "data/prepared/cedar_hollow/README.md#what-invalid-means",
+  "files": {
+    "transactions.csv": {
+      "rows": 4161,
+      "valid": 4161,
+      "invalid": 0
+    },
+    "planning_records.csv": {
+      "rows": 205,
+      "valid": 205,
+      "invalid": 0
+    },
+    "planning_settlements.csv": {
+      "rows": 184,
+      "valid": 184,
+      "invalid": 0
+    },
+    "transfer_groups.csv": {
+      "rows": 26,
+      "valid": 26,
+      "invalid": 0
+    }
+  },
+  "invalid_records": 0,
+  "issues": []
+}
