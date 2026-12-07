@@ -6,6 +6,7 @@ $displayName = $_SESSION['display_name'];
 // and set $displayName from the session.
 $pageTitle = 'Dashboard';
 $activePage = 'dashboard';
+$liveRefresh = true; // DASH-06: redraws itself when the data changes (live_refresh.js)
 
 // MER-24: Sprint 1 mock figures for the cash summary.
 // MER-25 replaces this with values queried from SQLite (same keys).

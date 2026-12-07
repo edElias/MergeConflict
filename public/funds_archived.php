@@ -4,6 +4,7 @@ require __DIR__ . '/includes/auth.php';
 $displayName = $_SESSION['display_name'];
 $pageTitle = 'Archived funds';
 $activePage = 'funds';
+$liveRefresh = true; // DASH-06: redraws itself when the data changes (live_refresh.js)
 
 require_once __DIR__ . '/includes/db.php';
 require_once __DIR__ . '/includes/fund_archive_data.php';
