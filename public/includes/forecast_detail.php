@@ -22,6 +22,12 @@ require_once __DIR__ . '/forecast_view.php';
   $lastDay = end($run['weeks'])['last_day'];
   $knownNet = $totals['known_inflows_cents'] - $totals['known_outflows_cents'];
   $kinds = ['expected_inflow' => 'Expected inflow', 'commitment' => 'Commitment'];
+  // MER-68: getCurrentForecast() adds this app's Planned commitments and Expected inflows that
+  // fall in the forecast's dates; those items have origin 'planning_records'.
+  $adjustment = $run['planning_adjustment'] ?? null;
+  $addedCount = $adjustment ? $adjustment['records_applied'] + $adjustment['records_overdue'] : 0;
+  $fromApp = fn(array $item) => ($item['origin'] ?? '') === 'planning_records'
+      ? ' <span class="badge text-bg-light border ms-1">Added in CivicFunds</span>' : '';
   ?>
 
   <?php if ($run['simulated']): ?>
@@ -33,6 +39,19 @@ require_once __DIR__ . '/forecast_view.php';
         starting cash come from the simulation, so they don't match the balances elsewhere in the app.
       </div>
     </div>
+  <?php endif; ?>
+
+  <?php if ($adjustment !== null): ?>
+    <p class="small text-body-secondary mb-2">
+      <i class="bi bi-arrow-repeat me-1" aria-hidden="true"></i>
+      <?php if ($addedCount > 0): ?>
+        Updated with <?= $addedCount ?> <?= $addedCount === 1 ? 'commitment or expected inflow' : 'commitments and expected inflows' ?>
+        entered in CivicFunds, marked "Added in CivicFunds". A record that is also part of the scenario is counted twice.
+      <?php else: ?>
+        Recalculated with this app's commitments and expected inflows each time the page loads. None of them fall
+        within or before the forecast period, so this is the saved run unchanged.
+      <?php endif; ?>
+    </p>
   <?php endif; ?>
 
   <dl class="forecast-meta d-flex flex-wrap column-gap-4 row-gap-1 small text-body-secondary mb-4">
@@ -171,7 +190,7 @@ require_once __DIR__ . '/forecast_view.php';
           <?php foreach ($run['known_items'] as $item): ?>
             <tr>
               <td class="text-nowrap"><?= htmlspecialchars(format_date($item['effective_date'])) ?></td>
-              <td><?= htmlspecialchars($item['name']) ?></td>
+              <td><?= htmlspecialchars($item['name']) ?><?= $fromApp($item) ?></td>
               <td><?= htmlspecialchars($fundNames[$item['fund_id']] ?? $item['fund_id']) ?></td>
               <td class="text-nowrap"><?= htmlspecialchars($kinds[$item['kind']]) ?></td>
               <td class="text-end text-nowrap"><?= htmlspecialchars(forecast_currency($item['amount_cents'])) ?></td>
@@ -195,7 +214,7 @@ require_once __DIR__ . '/forecast_view.php';
         <?php foreach ($run['overdue_items'] as $item): ?>
           <li class="list-group-item d-flex flex-wrap gap-2">
             <span class="me-auto">
-              <?= htmlspecialchars($item['name']) ?>
+              <?= htmlspecialchars($item['name']) ?><?= $fromApp($item) ?>
               <span class="d-block small text-body-secondary">
                 <?= htmlspecialchars($kinds[$item['kind']]) ?> · <?= htmlspecialchars($fundNames[$item['fund_id']] ?? $item['fund_id']) ?>
                 · was due <?= htmlspecialchars(format_date($item['effective_date'])) ?>

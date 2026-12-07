@@ -63,16 +63,20 @@ function forecast_generated_label(array $run): string
     return $time ? $time->setTimezone($zone)->format('M j, Y, g:i A T') : $run['generated_at'];
 }
 
-// Fund names for the fund codes the run uses (GEN, CAP, ...), from the funds table (MER-52).
-// A code with no matching fund is shown as the code itself.
+// Fund names for the fund ids the run uses, from the funds table: the fund code (GEN, CAP, ...;
+// MER-52), or FUND-<id> for an app record on a fund without a code (MER-68). An id with no
+// matching fund is shown as the id itself.
 function forecast_fund_names(PDO $pdo): array
 {
+    $names = [];
     try {
-        $rows = $pdo->query('SELECT fund_code, name FROM funds WHERE fund_code IS NOT NULL')->fetchAll(PDO::FETCH_KEY_PAIR);
+        foreach ($pdo->query('SELECT id, fund_code, name FROM funds') as $fund) {
+            $names[$fund['fund_code'] ?: 'FUND-' . $fund['id']] = $fund['name'];
+        }
     } catch (PDOException) {
         return [];
     }
-    return $rows;
+    return $names;
 }
 
 // Inline SVG of the projected balance: the known-only line, the with-ML line, and the

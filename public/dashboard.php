@@ -39,9 +39,9 @@ $funds = getFundSummaries($pdo);
 require_once __DIR__ . '/includes/upcoming_activity_data.php';
 $upcoming = getUpcomingActivity($pdo);
 
-// DASH-04 (MER-71): Preview of the same saved forecast run the Forecast page shows.
-require_once __DIR__ . '/includes/forecast_run_data.php';
-$forecast = getForecastRun();
+// DASH-04 (MER-71): Preview of the same current forecast the Forecast page shows (MER-68).
+require_once __DIR__ . '/includes/forecast_current_data.php';
+$forecast = getCurrentForecast($pdo);
 
 require __DIR__ . '/includes/header.php';
 require __DIR__ . '/includes/nav.php';

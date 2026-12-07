@@ -1,5 +1,6 @@
 <?php
-// ML-04 (MER-67) / DASH-04 (MER-71): Forecast page and dashboard preview.
+// ML-04 (MER-67) / DASH-04 (MER-71): Forecast page and dashboard preview, including the MER-68
+// recalculation with app records.
 // Run scripts/init_db.php first. Renders the page body and the preview from the MER-66 TEST
 // FIXTURE (never data/forecast/) and from an unavailable run. The database is only read.
 
@@ -9,7 +10,7 @@ if (PHP_SAPI !== 'cli') {
 }
 
 require __DIR__ . '/../public/includes/db.php';
-require __DIR__ . '/../public/includes/forecast_run_data.php';
+require __DIR__ . '/../public/includes/forecast_current_data.php';
 require __DIR__ . '/../public/includes/forecast_view.php';
 
 $passed = 0;
@@ -49,7 +50,8 @@ check(forecast_week_label($run['weeks'][4]) === 'Nov 29 – Nov 30, 2025', 'Week
 check(preg_match('/^Dec 6, 2026, \d{1,2}:\d{2} (AM|PM) CST$/', forecast_generated_label($run)) === 1,
     'Generation time is shown in the run\'s time zone (' . forecast_generated_label($run) . ')');
 check(forecast_range($run['weeks'][0], 'ml_estimated_net') === [-32611947, -3694355], 'Weekly ML range is read from cents');
-check(forecast_range($run['totals'], 'ending_balance_with_ml') === null, 'A 1.0 run has no ending-balance range');
+check(forecast_range($run['totals'], 'ending_balance_with_ml') === [2451300025, 2538091890], 'Final cash range is read from cents');
+check(forecast_range(['x_cents' => 1], 'x') === null, 'A field without a range gives no range');
 
 // The full forecast page (MER-67).
 $page = render('forecast_detail.php', $forecast, $fundNames);
@@ -71,27 +73,41 @@ check(str_contains($page, '2025 general obligation bond proceeds, draw 2'), 'Kno
 check(str_contains($page, 'Overdue as of') && str_contains($page, 'not included in any week or total'),
     'Overdue items are listed apart, as not counted');
 check(!isset($fundNames['CAP']) || str_contains($page, $fundNames['CAP']), 'Fund codes are shown as fund names');
-check(str_contains($page, '<svg class="forecast-chart"') && !str_contains($page, 'forecast-band'),
-    'Chart is drawn, with no range band for a 1.0 run');
+check(str_contains($page, '<svg class="forecast-chart"') && str_contains($page, 'forecast-band'),
+    'Chart is drawn with the range band');
+check(str_contains($page, '80% range (estimate): $24,513,000.25 to $25,380,918.90'), 'Page shows the final cash range');
 check(!str_contains($page, 'chart-placeholder') && !str_contains($page, '90 days'), 'No placeholder chart or disabled horizons');
 
 // Week 5 (a weekend) has a real $0.00 ML estimate and is shown as one.
 check(preg_match('/Nov 29 – Nov 30, 2025.*?\$0\.00/s', $page) === 1, 'Week 5 shows its $0.00 ML estimate as a normal amount');
 
-// Contract 1.1 adds ending_balance_with_ml_lower/_upper to each week and to totals.
-$withRange = $forecast;
-foreach ($withRange['run']['weeks'] as &$week) {
-    $week['ending_balance_with_ml_lower_cents'] = $week['ending_balance_with_ml_cents'] - 10000000;
-    $week['ending_balance_with_ml_upper_cents'] = $week['ending_balance_with_ml_cents'] + 10000000;
+// Without a range (a run with the ending-balance range removed), none is shown or drawn.
+$noRange = $forecast;
+foreach ($noRange['run']['weeks'] as &$week) {
+    unset($week['ending_balance_with_ml_lower_cents'], $week['ending_balance_with_ml_upper_cents']);
 }
 unset($week);
-$withRange['run']['totals']['ending_balance_with_ml_lower_cents'] = 2479764470;
-$withRange['run']['totals']['ending_balance_with_ml_upper_cents'] = 2499764470;
-$page = render('forecast_detail.php', $withRange, $fundNames);
-check(str_contains($page, '80% range (estimate): $24,797,644.70 to $24,997,644.70'), 'A 1.1 run shows the final cash range');
-check(str_contains($page, 'forecast-band'), 'A 1.1 run draws the range band');
-$preview = render('forecast_preview.php', $withRange);
-check(str_contains($preview, '80% range (estimate): $24.80M to $25.00M'), 'The preview shows the final cash range');
+unset($noRange['run']['totals']['ending_balance_with_ml_lower_cents'], $noRange['run']['totals']['ending_balance_with_ml_upper_cents']);
+$page = render('forecast_detail.php', $noRange, $fundNames);
+check(!str_contains($page, 'forecast-band') && !str_contains($page, 'range (estimate):'), 'No range is shown when the run has none');
+
+// MER-68: an app commitment dated in the forecast period is added, labeled, and moves the balances.
+$current = $forecast;
+$current['run'] = recalculateForecastRun($run, [[
+    'type' => 'commitment', 'id' => 9001, 'name' => 'Test road salt contract', 'amount' => 1000.00,
+    'date' => '2025-11-18', 'status' => 'Planned', 'fund_id' => 1, 'fund_code' => 'GEN',
+]]);
+$page = render('forecast_detail.php', $current, $fundNames);
+check(str_contains($page, 'Test road salt contract <span class="badge text-bg-light border ms-1">Added in CivicFunds</span>'),
+    'An app record is listed and labeled "Added in CivicFunds"');
+check(preg_match('/Updated with 1 commitment or expected inflow\s+entered in CivicFunds/', $page) === 1, 'Page says it was updated with app records');
+check(str_contains($page, '$24,896,644.70'), 'Projected final cash drops by the $1,000.00 commitment');
+check(!str_contains(render('forecast_detail.php', ['run' => recalculateForecastRun($run, [])] + $forecast, $fundNames), 'Added in CivicFunds'),
+    'With no app records in range, no item is labeled as added');
+
+// The preview shows the range too.
+$preview = render('forecast_preview.php', $forecast);
+check(str_contains($preview, '80% range (estimate): $24.51M to $25.38M'), 'The preview shows the final cash range');
 
 // The dashboard preview (MER-71).
 $preview = render('forecast_preview.php', $forecast);

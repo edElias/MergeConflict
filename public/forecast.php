@@ -1,16 +1,17 @@
 <?php
 require __DIR__ . '/includes/auth.php';
 // MER-17: Page shell from the Figma design.
-// ML-04 (MER-67): The saved 30-day forecast run (getForecastRun(), MER-66), with known amounts
+// ML-04 (MER-67): The current 30-day forecast (getCurrentForecast(), MER-66/MER-68: the saved run
+// recalculated with this app's commitments and expected inflows), with known amounts
 // apart from the ML estimate, the reference date and generation time, weekly ending balances,
-// and the simulated-scenario label. The run is organization-wide and separate from the app's
-// own records, so nothing here is mixed with live balances. When the run is missing or invalid
-// the page says so and shows no forecast numbers.
+// and the simulated-scenario label. The run is organization-wide; its cash is the scenario's,
+// not the app's live balances. When the run is missing or invalid the page says so and shows
+// no forecast numbers.
 require_once __DIR__ . '/includes/db.php';
-require_once __DIR__ . '/includes/forecast_run_data.php';
+require_once __DIR__ . '/includes/forecast_current_data.php';
 require_once __DIR__ . '/includes/forecast_view.php';
 
-$forecast = getForecastRun();
+$forecast = getCurrentForecast($pdo);
 $fundNames = forecast_fund_names($pdo);
 
 $displayName = $_SESSION['display_name'];
