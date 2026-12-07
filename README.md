@@ -316,10 +316,18 @@ invalid file is reported as "forecast unavailable" with a reason and no numbers.
 page and dashboard preview are not connected yet (MER-67, MER-71). The interface is documented
 in `docs/forecast_interface.md`.
 
+MER-68 (ML-05): `forecast_run.php` now returns `getCurrentForecast()`
+(`includes/forecast_current_data.php`): the saved run with the app's Planned commitments and
+Expected inflows on active funds layered on top, recalculated on every request. Records dated
+inside the run's 30 days are added to their week, earlier ones are listed as overdue, and the
+ML estimate is unchanged. A failure is reported as `recalculation_failed` with no numbers.
+
 ```powershell
 php tests/forecast_run_test.php
 php tests/forecast_run_real_test.php
 php tests/forecast_run_endpoint_test.php
+php tests/forecast_recalculation_test.php
+php tests/forecast_current_test.php
 ```
 
 ## ML model evaluation (MER-69, ML-06)

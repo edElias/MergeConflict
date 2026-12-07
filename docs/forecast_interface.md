@@ -15,7 +15,8 @@ local machine.
 | Written by | the Python combination (MER-65): posted cash + known planning records + the ML-02 estimate |
 | Format | contract **v1.1**, document `civicfunds.combined_forecast` (1.1 added the ending balance range; a 1.0 file is rejected) |
 | Read by | `getForecastRun()` in `public/includes/forecast_run_data.php` |
-| Served to the browser by | `public/forecast_run.php` (signed-in users only) |
+| Recalculated with the app's planning records by | `getCurrentForecast()` in `public/includes/forecast_current_data.php` (MER-68, section 5a) |
+| Served to the browser by | `public/forecast_run.php` (signed-in users only; the recalculated forecast since MER-68) |
 
 One file is the current saved run. Writing a new run replaces it; PHP picks it up on the
 next request (nothing is cached).
@@ -171,16 +172,18 @@ message, never zeros or placeholder values. The first problem found is reported.
 
 ## 5. The endpoint: `forecast_run.php`
 
-`GET /forecast_run.php` returns the reader's result as JSON, for the Forecast page and the
-dashboard. It requires a session like every page (`includes/auth.php`): without one it
+`GET /forecast_run.php` returns the current forecast (`getCurrentForecast()`, section 5a) as
+JSON, for the Forecast page and the dashboard. It requires a session like every page (`includes/auth.php`): without one it
 redirects (302) to `login.php?expired=1`, and each call refreshes the 10-minute idle clock.
 
 - `Content-Type: application/json; charset=utf-8`, `Cache-Control: no-store`.
 - **200** with the available shape when the run is valid.
-- **503** with the unavailable shape when it is missing or invalid.
+- **503** with the unavailable shape when it is missing or invalid, or when the
+  recalculation fails (`recalculation_failed`, section 5a).
 - Client code should branch on `available`, not on the status alone.
 
-Available (week and item lists shortened):
+Available (week and item lists shortened; the MER-68 additions, `origin` on each item and
+`planning_adjustment`, are shown in section 5a):
 
 ```json
 {
@@ -243,6 +246,103 @@ Unavailable (503):
 }
 ```
 
+## 5a. The current forecast: the saved run plus CivicFunds planning records (MER-68, ML-05)
+
+ML-05: "The system shall recalculate affected forecast results after relevant financial data
+changes." PHP recalculates **on every read**: no Python runs at page time, nothing is stored,
+there is no trigger and no schema change, and the saved file is never changed.
+
+```php
+require_once __DIR__ . '/includes/forecast_current_data.php';
+$forecast = getCurrentForecast($pdo);          // the real saved run
+$forecast = getCurrentForecast($pdo, $path);   // tests: any file
+$run = recalculateForecastRun($savedRun, $records);   // pure: no database, no clock
+```
+
+`getCurrentForecast(PDO $pdo, ?string $path = null): array` returns the same six keys as
+`getForecastRun()`. It reads the saved run; if that is unavailable it returns that result
+unchanged. Otherwise it loads the planning records (`forecast_planning_records()`) and passes
+both to `recalculateForecastRun(array $run, array $records): array`.
+
+**Rules.** The saved run is the baseline: its starting cash, ML estimates and ML intervals are
+never changed. The run's `reference_date` plays the role of "today" (never the real date).
+
+- A record **counts** when its status is the active one in `PLANNING_TYPES`
+  (`public/includes/planning_edit_data.php`: the first status, `Planned` for commitments and
+  `Expected` for expected inflows) and its fund is active (`f.is_active = 1`), the same rules as
+  the planning totals and the dashboard's upcoming activity. Completed, Received, Cancelled and
+  any other status, and records on archived funds, are ignored.
+- A counting record dated inside one of the five weeks is added to that week as a known item
+  (commitment = outflow, expected inflow = inflow).
+- One dated **on or before** `reference_date` is listed in `overdue_items` and counted in no
+  week or total, the same rule as the saved run.
+- One dated after the last forecast day is ignored.
+- Amounts are stored as REAL; they become cents with `seed_cents()` (`scripts/seed_contract.php`,
+  rounded to the cent), as the app's balance checks do.
+
+Then each week's `known_inflows` and `known_outflows`, the four ending balances and `totals` are
+recomputed in integer cents. The 80% range moves by the same cumulative known change as the
+balance (it is the known balance plus the cumulative ML range). Before it is returned, the
+recalculated run is checked against every rule in section 2 (`forecast_validate()`), like a
+saved file.
+
+**Added fields** (additions only; every existing key keeps its meaning and format):
+
+- every item in `known_items` and `overdue_items` has `origin`: `"saved_run"` or
+  `"planning_records"`;
+- an item from the planning records has `planning_id` `CF-COMMITMENT-<id>` or `CF-INFLOW-<id>`
+  (the app's record id; saved-run ids look like `CHS-PC-0190`), `fund_id` the fund's code
+  (`funds.fund_code`, e.g. `GEN`) or `FUND-<numeric id>` when the fund has no code, and, if
+  its name is blank, a name like `Commitment #12`;
+- `run.planning_adjustment` summarises what was added.
+
+```json
+{ "origin": "planning_records", "planning_id": "CF-COMMITMENT-12", "kind": "commitment",
+  "fund_id": "GEN", "name": "Road salt contract", "amount": "4321.09", "amount_cents": 432109,
+  "effective_date": "2025-11-18", "week": 3 }
+
+"planning_adjustment": {
+  "records_applied": 1, "records_overdue": 0,
+  "known_inflows_added": "0.00", "known_inflows_added_cents": 0,
+  "known_outflows_added": "4321.09", "known_outflows_added_cents": 432109
+}
+```
+
+`records_applied` counts records added to a week; `records_overdue` those listed as overdue.
+Items are ordered by effective date; on the same day the saved run's items come first. With no
+counting records the run is the saved run plus these fields. A fresh database from
+`scripts/init_db.php` has no commitments or expected inflows, so the current forecast then
+equals the saved run (`records_applied` 0, `records_overdue` 0).
+
+**Caution.** The saved Cedar Hollow run already contains its own (simulated) planning records.
+A commitment entered in CivicFunds is added on top; if the same commitment is in both, it is
+counted twice. CivicFunds records are dated in the real calendar, so only records dated in
+November 2025 or earlier affect the demo run.
+
+**Failure.** If the recalculation fails (the planning records can't be read, a record can't be
+placed, or the result fails its check), the result is unavailable with no numbers:
+
+```php
+[
+  'available' => false, 'state' => 'unavailable', 'reason' => 'recalculation_failed', 'rule' => null,
+  'message' => 'Forecast unavailable: the forecast could not be updated with the current commitments and expected inflows: the commitments and expected inflows could not be read from the database (SQLSTATE[HY000]: General error: 1 no such table: commitments). No forecast numbers are shown until this is fixed.',
+  'run' => null,
+]
+```
+
+**How ML-05's acceptance criteria are met**
+
+1. *Adding or editing a commitment or expected inflow updates the combined forecast*: every
+   read recalculates from the current records, so the next call after a save reflects it.
+2. *Importing new historical transactions updates affected financial information*: the app's
+   balance pages already calculate balances from posted transactions on every read (FIN-01,
+   `fund_balance.php`). The forecast's starting cash stays the saved run's `starting_cash`,
+   from the simulated history; nothing was built for this criterion.
+3. *No manual browser refresh*: the data source always returns the current result
+   (`forecast_run.php`, `Cache-Control: no-store`, nothing cached). Re-requesting it from the
+   open page is the Forecast page's auto-refresh, MER-73.
+4. *A failed recalculation produces an understandable error*: `recalculation_failed` above.
+
 ## 6. Genuine versus placeholder
 
 - **Genuine ML output** is only what `getForecastRun()` returns with `available: true`: the
@@ -279,7 +379,10 @@ regenerating, reload the page; nothing in PHP needs restarting.
 
 ```
 php tests/forecast_run_test.php           # reader: valid fixture, every failure class, no writes
-php tests/forecast_run_endpoint_test.php  # endpoint over PHP's built-in server (any state of the real file)
+php tests/forecast_run_endpoint_test.php  # endpoint over PHP's built-in server (any state of the real file);
+                                          # adds one test commitment for one request, then deletes it
+php tests/forecast_recalculation_test.php # MER-68: recalculateForecastRun(), no database
+php tests/forecast_current_test.php       # MER-68: getCurrentForecast() on the database (rolled back)
 php tests/forecast_run_real_test.php      # the real file: present, valid, genuine ML-02 values
 ```
 

@@ -1,16 +1,18 @@
 <?php
 // MER-66: forecast_run.php acceptance tests. Run scripts/init_db.php first.
 // Starts PHP's built-in server on a free local port, signs in with the local mock admin,
-// and checks the endpoint's response against getForecastRun() for whatever is at the real
-// path: 200 with the run when it is valid, 503 with the reason when it is missing or invalid.
-// Nothing is written.
+// and checks the endpoint's response against getCurrentForecast() (MER-68) for whatever is
+// at the real path: 200 with the run when it is valid, 503 with the reason when it is
+// missing or invalid. When the run is available, one test commitment is added to the
+// database for a single request and deleted again.
 
 if (PHP_SAPI !== 'cli') {
     http_response_code(403);
     exit('Run this test from the terminal.');
 }
 
-require __DIR__ . '/../public/includes/forecast_run_data.php';
+require __DIR__ . '/../public/includes/db.php';
+require __DIR__ . '/../public/includes/forecast_current_data.php';
 
 $passed = 0;
 $failed = 0;
@@ -72,17 +74,27 @@ try {
     check($status === 302 && ($headers['location'][0] ?? '') === 'dashboard.php' && $cookie !== null, 'The mock admin signs in');
 
     [$status, $headers, $body] = request("$base/forecast_run.php", $cookie);
-    $expected = getForecastRun();
+    $expected = getCurrentForecast($pdo);
     $payload = json_decode((string) $body, true);
     check(str_starts_with($headers['content-type'][0] ?? '', 'application/json'), 'Content-Type is application/json');
     check(($headers['cache-control'][0] ?? '') === 'no-store', 'The response is not cached');
-    check($payload === $expected, 'The body is the reader\'s result (' . ($expected['available'] ? 'available run' : $expected['reason']) . ')');
+    check($payload === $expected, 'The body is the current forecast (' . ($expected['available'] ? 'available run' : $expected['reason']) . ')');
     if ($expected['available']) {
         check($status === 200 && $payload['run']['starting_cash_cents'] === $expected['run']['starting_cash_cents'], 'A valid run is returned with 200');
         check(is_int($payload['run']['totals']['ending_balance_with_ml_lower_cents'] ?? null)
             && is_int($payload['run']['totals']['ending_balance_with_ml_upper_cents'] ?? null)
             && is_string($payload['run']['weeks'][4]['ending_balance_with_ml_lower'] ?? null),
             'The ending balance range is in the response (strings and cents)');
+
+        // MER-68: a commitment saved now is in the next response; no restart, no cache.
+        $fund = (int) $pdo->query('SELECT id FROM funds WHERE is_active = 1 ORDER BY id LIMIT 1')->fetchColumn();
+        $testCommitment = create_commitment($pdo, ['fund_id' => (string) $fund, 'name' => 'MER-68 endpoint test',
+            'amount' => '1234.56', 'due_date' => $expected['run']['weeks'][2]['first_day'], 'description' => '']);
+        [$status, , $body] = request("$base/forecast_run.php", $cookie);
+        $after = json_decode((string) $body, true);
+        check($status === 200 && $after === getCurrentForecast($pdo)
+            && $after['run']['totals']['ending_balance_with_ml_cents'] === $expected['run']['totals']['ending_balance_with_ml_cents'] - 123456,
+            'A commitment added in week 3 lowers the next response\'s ending balance by its amount');
     } else {
         check($status === 503 && $payload['run'] === null && $payload['state'] === 'unavailable'
             && is_string($payload['reason']) && str_starts_with($payload['message'], 'Forecast unavailable: '),
@@ -92,6 +104,9 @@ try {
     $failed++;
     echo 'FAIL: ' . $e->getMessage() . PHP_EOL;
 } finally {
+    if (isset($testCommitment)) {
+        $pdo->prepare('DELETE FROM commitments WHERE id = ?')->execute([$testCommitment]);
+    }
     proc_terminate($server);
     proc_close($server);
 }
