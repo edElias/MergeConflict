@@ -1,0 +1,7 @@
+# ML workstream data (MER-62 to MER-64): these files are verified by SHA-256 of their exact bytes,
+# so Git must never convert their line endings (core.autocrlf=true on Windows would break the hashes).
+data/simulation/** -text
+data/prepared/** -text
+data/models/cedar_hollow/** -text
+# MER-66: the saved forecast run's contract requires LF line endings.
+data/forecast/** -text

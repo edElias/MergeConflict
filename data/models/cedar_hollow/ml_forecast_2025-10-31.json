@@ -1,0 +1,67 @@
+{
+  "forecast": "Cedar Hollow organization-wide ML residual cash movement",
+  "simulated_history": true,
+  "reference_date": "2025-10-31",
+  "origin": "end of local day reference_date (America/Chicago); targets are days t+1 to t+30",
+  "scope": "organization-wide, all six funds, internal transfers excluded; no per-fund predictions",
+  "quantity": "residual net cash movement per group: activity NOT already in planning records known at the reference date. Add posted cash and known open planning records (MER-65) to get a cash projection.",
+  "units": "USD as decimal strings with exactly two places; positive = cash increases, negative = decreases",
+  "interval": {
+    "nominal_coverage": "0.80",
+    "meaning": "central interval: about 10% of outcomes expected below lower and 10% above upper",
+    "method": "point + empirical 10th/90th percentiles of the selected configuration's out-of-sample development errors (fitted on training origins, scored on development origins), per horizon group, and for the 2-day group 5 per number of business days in it; no information after 2025-07-01"
+  },
+  "model_id": "cedar-hollow-org-residual",
+  "model_version": "1.0.0",
+  "model_artifact_sha256": "f89c85fde42d1bfd7425a8cf6bfbc90b9afe7d60ef76934dcc4b0f3409f82b12",
+  "dataset_version": "1.0.0",
+  "preparation_version": "1.0.0",
+  "generated_at": "2026-12-07T00:17:36Z",
+  "groups": [
+    {
+      "group": 1,
+      "first_day": "2025-11-01",
+      "last_day": "2025-11-07",
+      "days": 7,
+      "predicted_residual_net": "-184048.96",
+      "lower": "-326119.47",
+      "upper": "-36943.55"
+    },
+    {
+      "group": 2,
+      "first_day": "2025-11-08",
+      "last_day": "2025-11-14",
+      "days": 7,
+      "predicted_residual_net": "1514676.50",
+      "lower": "1370042.00",
+      "upper": "1661781.91"
+    },
+    {
+      "group": 3,
+      "first_day": "2025-11-15",
+      "last_day": "2025-11-21",
+      "days": 7,
+      "predicted_residual_net": "43239.77",
+      "lower": "-100274.92",
+      "upper": "190345.18"
+    },
+    {
+      "group": 4,
+      "first_day": "2025-11-22",
+      "last_day": "2025-11-28",
+      "days": 7,
+      "predicted_residual_net": "166983.05",
+      "lower": "23468.36",
+      "upper": "314088.46"
+    },
+    {
+      "group": 5,
+      "first_day": "2025-11-29",
+      "last_day": "2025-11-30",
+      "days": 2,
+      "predicted_residual_net": "0.00",
+      "lower": "0.00",
+      "upper": "0.00"
+    }
+  ]
+}

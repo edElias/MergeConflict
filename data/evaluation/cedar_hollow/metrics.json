@@ -1,0 +1,2069 @@
+{
+  "evaluation": "MER-69 (ML-06) initial comparison: frozen ML model vs non-ML baselines",
+  "evaluation_version": "1.0.0",
+  "simulated_history": true,
+  "pre_declared_plan": [
+    "Model: the frozen cedar-hollow-org-residual 1.0.0 as load_model() returns it (hash-checked), scored once on the final origins; not retrained, re-tuned, re-selected, and its features and interval offsets unchanged.",
+    "Origins: all 154 daily final origins 2025-07-01..2025-12-01; targets residual_net per group (t+1..7, t+8..14, t+15..21, t+22..28, t+29..30), every group included, as on development.",
+    "Baselines (non-ML, same origins, same targets, only history up to the origin): primary same days last year (364 days back); secondary mean of the same days 364, 728 and 1,092 days back; floor zero.",
+    "Primary metric: MAE of residual net movement in dollars, per group and pooled over all origin-group pairs.",
+    "Secondary: bias (mean of actual - predicted), RMSE, MAE of the cumulative movement at each group end (days 7, 14, 21, 28, 30; day 30 = the 30-day total), skill = 1 - MAE(model)/MAE(baseline), and the model's 80% interval coverage (by group, overall, below/above, and by month of the group's first day).",
+    "Uncertainty: moving-block bootstrap over origins, blocks of 30 consecutive origins, 2,000 resamples, seed 69, model and baseline resampled together; 90% percentile intervals.",
+    "Decision rule per comparison: model better if its MAE is lower and the 90% interval of MAE(model) - MAE(baseline) is entirely below zero; baseline better if entirely above zero; otherwise not distinguishable. Headline: pooled group MAE and 30-day-total MAE against same days last year; if they disagree the conclusion is mixed.",
+    "Raw picture: the six non-overlapping origins on the 1st of each month, July to December 2025.",
+    "Demonstration: origin 2025-10-31, per group, cumulative and 30-day total; one origin, no statistical weight."
+  ],
+  "model": {
+    "model_id": "cedar-hollow-org-residual",
+    "model_version": "1.0.0",
+    "algorithm": "ridge_calendar_tax_days",
+    "hyperparameters": {
+      "alpha": 10.0
+    },
+    "artifact_sha256_record": "f89c85fde42d1bfd7425a8cf6bfbc90b9afe7d60ef76934dcc4b0f3409f82b12",
+    "artifact_sha256_before": "f89c85fde42d1bfd7425a8cf6bfbc90b9afe7d60ef76934dcc4b0f3409f82b12",
+    "artifact_sha256_after": "f89c85fde42d1bfd7425a8cf6bfbc90b9afe7d60ef76934dcc4b0f3409f82b12",
+    "training_cutoff_last_outcome_day": "2025-07-01"
+  },
+  "dataset": {
+    "dataset_version": "1.0.0",
+    "manifest_sha256": "a898220167d46d04d8f63fdc2cdcf9c18b224325d94bd5bc3f935bd68cce25b8",
+    "preparation_version": "1.0.0"
+  },
+  "libraries": {
+    "python": "3.14.0",
+    "numpy": "2.5.5",
+    "scikit-learn": "1.9.1"
+  },
+  "origins": {
+    "first": "2025-07-01",
+    "last": "2025-12-01",
+    "count": 154,
+    "first_target_day": "2025-07-02",
+    "last_target_day": "2025-12-31",
+    "origin_group_pairs": 770,
+    "independent_30_day_windows_approx": 5.1,
+    "independent_7_day_windows_approx": 26
+  },
+  "leakage": {
+    "training_cutoff_before_first_target": true,
+    "artifact_unchanged": true,
+    "baselines_use": "prepare.as_of(p, origin)['history'] only (daily unscheduled_net on or before the origin)",
+    "model_uses": "calendar facts about the target days only (model.features from as_of(p, origin))"
+  },
+  "bootstrap": {
+    "method": "moving-block bootstrap over origins",
+    "block_origins": 30,
+    "resamples": 2000,
+    "seed": 69,
+    "interval": "90% percentile"
+  },
+  "units": "US dollars, two decimals; error = actual - predicted (positive = more cash than predicted)",
+  "group_ends_days": [
+    7,
+    14,
+    21,
+    28,
+    30
+  ],
+  "methods": {
+    "model": {
+      "mae_by_group": [
+        "124351.25",
+        "125120.63",
+        "130481.28",
+        "132977.13",
+        "98661.46"
+      ],
+      "mae_by_group_90pct": [
+        [
+          "94193.70",
+          "161241.73"
+        ],
+        [
+          "95220.52",
+          "165128.21"
+        ],
+        [
+          "96941.37",
+          "166198.44"
+        ],
+        [
+          "98561.55",
+          "167741.76"
+        ],
+        [
+          "81227.12",
+          "116761.64"
+        ]
+      ],
+      "mae_pooled": "122318.35",
+      "mae_pooled_90pct": [
+        "97116.04",
+        "149584.52"
+      ],
+      "bias_by_group": [
+        "-20275.94",
+        "-10517.49",
+        "-9822.19",
+        "-17911.65",
+        "-4498.55"
+      ],
+      "bias_pooled": "-12605.16",
+      "rmse_by_group": [
+        "175163.69",
+        "178300.71",
+        "187279.16",
+        "189321.14",
+        "165296.74"
+      ],
+      "rmse_pooled": "179283.27",
+      "mae_cumulative": [
+        "124351.25",
+        "164797.49",
+        "195787.89",
+        "223581.60",
+        "229492.89"
+      ],
+      "mae_cumulative_90pct": [
+        [
+          "94193.70",
+          "161241.73"
+        ],
+        [
+          "105973.51",
+          "231494.07"
+        ],
+        [
+          "129800.24",
+          "279138.17"
+        ],
+        [
+          "152281.74",
+          "308376.38"
+        ],
+        [
+          "141423.33",
+          "334215.32"
+        ]
+      ],
+      "bias_cumulative": [
+        "-20275.94",
+        "-30793.43",
+        "-40615.61",
+        "-58527.27",
+        "-63025.82"
+      ],
+      "mae_30_day_total": "229492.89"
+    },
+    "same_days_last_year": {
+      "mae_by_group": [
+        "97092.78",
+        "97694.66",
+        "96219.30",
+        "92972.23",
+        "72286.75"
+      ],
+      "mae_by_group_90pct": [
+        [
+          "73262.52",
+          "122390.75"
+        ],
+        [
+          "76516.05",
+          "123591.34"
+        ],
+        [
+          "76884.00",
+          "123370.26"
+        ],
+        [
+          "74471.34",
+          "123593.84"
+        ],
+        [
+          "45344.71",
+          "110414.21"
+        ]
+      ],
+      "mae_pooled": "91253.15",
+      "mae_pooled_90pct": [
+        "77248.77",
+        "114073.96"
+      ],
+      "bias_by_group": [
+        "34192.33",
+        "34635.52",
+        "37831.77",
+        "31379.94",
+        "9696.77"
+      ],
+      "bias_pooled": "29547.26",
+      "rmse_by_group": [
+        "159928.61",
+        "159231.30",
+        "158202.91",
+        "154490.65",
+        "171395.21"
+      ],
+      "rmse_pooled": "160750.49",
+      "mae_cumulative": [
+        "97092.78",
+        "120693.38",
+        "160658.49",
+        "178871.16",
+        "184773.91"
+      ],
+      "mae_cumulative_90pct": [
+        [
+          "73262.52",
+          "122390.75"
+        ],
+        [
+          "90667.80",
+          "164513.34"
+        ],
+        [
+          "127890.30",
+          "211658.37"
+        ],
+        [
+          "146450.42",
+          "246269.03"
+        ],
+        [
+          "149879.83",
+          "257687.92"
+        ]
+      ],
+      "bias_cumulative": [
+        "34192.33",
+        "68827.85",
+        "106659.62",
+        "138039.56",
+        "147736.32"
+      ],
+      "mae_30_day_total": "184773.91"
+    },
+    "mean_of_prior_years": {
+      "mae_by_group": [
+        "165218.57",
+        "172933.52",
+        "174269.74",
+        "170065.24",
+        "109937.41"
+      ],
+      "mae_by_group_90pct": [
+        [
+          "112685.89",
+          "226233.71"
+        ],
+        [
+          "115079.94",
+          "231232.70"
+        ],
+        [
+          "118266.23",
+          "232733.51"
+        ],
+        [
+          "116706.53",
+          "228994.39"
+        ],
+        [
+          "84665.56",
+          "144239.13"
+        ]
+      ],
+      "mae_pooled": "158484.89",
+      "mae_pooled_90pct": [
+        "118857.27",
+        "204519.52"
+      ],
+      "bias_by_group": [
+        "23639.18",
+        "25427.51",
+        "34764.94",
+        "30571.32",
+        "9699.57"
+      ],
+      "bias_pooled": "24820.50",
+      "rmse_by_group": [
+        "231113.31",
+        "238835.40",
+        "244385.32",
+        "240993.28",
+        "192699.07"
+      ],
+      "rmse_pooled": "230386.88",
+      "mae_cumulative": [
+        "165218.57",
+        "147491.67",
+        "188507.93",
+        "193345.90",
+        "181800.96"
+      ],
+      "mae_cumulative_90pct": [
+        [
+          "112685.89",
+          "226233.71"
+        ],
+        [
+          "92564.00",
+          "207469.12"
+        ],
+        [
+          "143902.44",
+          "225278.96"
+        ],
+        [
+          "146892.02",
+          "230886.31"
+        ],
+        [
+          "129035.16",
+          "223932.18"
+        ]
+      ],
+      "bias_cumulative": [
+        "23639.18",
+        "49066.69",
+        "83831.63",
+        "114402.95",
+        "124102.51"
+      ],
+      "mae_30_day_total": "181800.96"
+    },
+    "zero": {
+      "mae_by_group": [
+        "248950.20",
+        "292090.03",
+        "305810.90",
+        "294453.78",
+        "131394.54"
+      ],
+      "mae_by_group_90pct": [
+        [
+          "230557.26",
+          "302338.16"
+        ],
+        [
+          "238564.78",
+          "315506.39"
+        ],
+        [
+          "245226.55",
+          "327396.92"
+        ],
+        [
+          "247128.09",
+          "334820.11"
+        ],
+        [
+          "116950.82",
+          "151342.79"
+        ]
+      ],
+      "mae_pooled": "254539.89",
+      "mae_pooled_90pct": [
+        "227553.22",
+        "277223.89"
+      ],
+      "bias_by_group": [
+        "61120.45",
+        "103207.06",
+        "123361.55",
+        "111435.57",
+        "32218.66"
+      ],
+      "bias_pooled": "86268.66",
+      "rmse_by_group": [
+        "335131.54",
+        "405558.34",
+        "420440.58",
+        "415406.02",
+        "242832.51"
+      ],
+      "rmse_pooled": "370159.64",
+      "mae_cumulative": [
+        "248950.20",
+        "250195.72",
+        "421123.36",
+        "436201.33",
+        "471749.41"
+      ],
+      "mae_cumulative_90pct": [
+        [
+          "230557.26",
+          "302338.16"
+        ],
+        [
+          "135986.65",
+          "362247.05"
+        ],
+        [
+          "265977.99",
+          "548347.67"
+        ],
+        [
+          "165347.39",
+          "644123.89"
+        ],
+        [
+          "177671.37",
+          "709828.96"
+        ]
+      ],
+      "bias_cumulative": [
+        "61120.45",
+        "164327.51",
+        "287689.06",
+        "399124.62",
+        "431343.29"
+      ],
+      "mae_30_day_total": "471749.41"
+    }
+  },
+  "model_versus": {
+    "same_days_last_year": {
+      "mae_diff_by_group": [
+        "27258.47",
+        "27425.96",
+        "34261.99",
+        "40004.90",
+        "26374.70"
+      ],
+      "mae_diff_by_group_90pct": [
+        [
+          "223.70",
+          "51850.28"
+        ],
+        [
+          "1325.55",
+          "56597.07"
+        ],
+        [
+          "778.52",
+          "56061.01"
+        ],
+        [
+          "3161.97",
+          "62117.48"
+        ],
+        [
+          "-1574.41",
+          "48280.22"
+        ]
+      ],
+      "verdict_by_group": [
+        "baseline better",
+        "baseline better",
+        "baseline better",
+        "baseline better",
+        "not distinguishable (baseline lower)"
+      ],
+      "skill_by_group": [
+        -0.281,
+        -0.281,
+        -0.356,
+        -0.43,
+        -0.365
+      ],
+      "mae_diff_by_cumulative": [
+        "27258.47",
+        "44104.11",
+        "35129.40",
+        "44710.43",
+        "44718.97"
+      ],
+      "mae_diff_by_cumulative_90pct": [
+        [
+          "223.70",
+          "51850.28"
+        ],
+        [
+          "-13046.84",
+          "88855.47"
+        ],
+        [
+          "-34993.47",
+          "106577.89"
+        ],
+        [
+          "-55491.42",
+          "129365.33"
+        ],
+        [
+          "-68998.80",
+          "146903.28"
+        ]
+      ],
+      "verdict_by_cumulative": [
+        "baseline better",
+        "not distinguishable (baseline lower)",
+        "not distinguishable (baseline lower)",
+        "not distinguishable (baseline lower)",
+        "not distinguishable (baseline lower)"
+      ],
+      "skill_by_cumulative": [
+        -0.281,
+        -0.365,
+        -0.219,
+        -0.25,
+        -0.242
+      ],
+      "mae_diff_pooled": "31065.20",
+      "mae_diff_pooled_90pct": [
+        "9341.03",
+        "47861.63"
+      ],
+      "verdict_pooled": "baseline better",
+      "skill_pooled": -0.34,
+      "mae_diff_30_day_total": "44718.97",
+      "verdict_30_day_total": "not distinguishable (baseline lower)",
+      "skill_30_day_total": -0.242,
+      "mae_diff_30_day_total_90pct": [
+        "-68998.80",
+        "146903.28"
+      ]
+    },
+    "mean_of_prior_years": {
+      "mae_diff_by_group": [
+        "-40867.32",
+        "-47812.90",
+        "-43788.45",
+        "-37088.11",
+        "-11275.95"
+      ],
+      "mae_diff_by_group_90pct": [
+        [
+          "-76590.69",
+          "-7603.16"
+        ],
+        [
+          "-78115.43",
+          "-8227.81"
+        ],
+        [
+          "-76531.99",
+          "-8545.74"
+        ],
+        [
+          "-72597.06",
+          "-6130.38"
+        ],
+        [
+          "-30371.17",
+          "-897.54"
+        ]
+      ],
+      "verdict_by_group": [
+        "model better",
+        "model better",
+        "model better",
+        "model better",
+        "model better"
+      ],
+      "skill_by_group": [
+        0.247,
+        0.276,
+        0.251,
+        0.218,
+        0.103
+      ],
+      "mae_diff_by_cumulative": [
+        "-40867.32",
+        "17305.82",
+        "7279.96",
+        "30235.70",
+        "47691.93"
+      ],
+      "mae_diff_by_cumulative_90pct": [
+        [
+          "-76590.69",
+          "-7603.16"
+        ],
+        [
+          "-4085.28",
+          "36556.92"
+        ],
+        [
+          "-25600.87",
+          "67236.43"
+        ],
+        [
+          "-6360.56",
+          "89542.51"
+        ],
+        [
+          "3952.04",
+          "122721.09"
+        ]
+      ],
+      "verdict_by_cumulative": [
+        "model better",
+        "not distinguishable (baseline lower)",
+        "not distinguishable (baseline lower)",
+        "not distinguishable (baseline lower)",
+        "baseline better"
+      ],
+      "skill_by_cumulative": [
+        0.247,
+        -0.117,
+        -0.039,
+        -0.156,
+        -0.262
+      ],
+      "mae_diff_pooled": "-36166.55",
+      "mae_diff_pooled_90pct": [
+        "-60732.54",
+        "-13070.09"
+      ],
+      "verdict_pooled": "model better",
+      "skill_pooled": 0.228,
+      "mae_diff_30_day_total": "47691.93",
+      "verdict_30_day_total": "baseline better",
+      "skill_30_day_total": -0.262,
+      "mae_diff_30_day_total_90pct": [
+        "3952.04",
+        "122721.09"
+      ]
+    },
+    "zero": {
+      "mae_diff_by_group": [
+        "-124598.95",
+        "-166969.41",
+        "-175329.62",
+        "-161476.65",
+        "-32733.08"
+      ],
+      "mae_diff_by_group_90pct": [
+        [
+          "-188567.09",
+          "-103940.92"
+        ],
+        [
+          "-193956.68",
+          "-110370.19"
+        ],
+        [
+          "-203586.67",
+          "-112443.38"
+        ],
+        [
+          "-205382.09",
+          "-113775.41"
+        ],
+        [
+          "-50129.17",
+          "-18617.19"
+        ]
+      ],
+      "verdict_by_group": [
+        "model better",
+        "model better",
+        "model better",
+        "model better",
+        "model better"
+      ],
+      "skill_by_group": [
+        0.5,
+        0.572,
+        0.573,
+        0.548,
+        0.249
+      ],
+      "mae_diff_by_cumulative": [
+        "-124598.95",
+        "-85398.22",
+        "-225335.47",
+        "-212619.73",
+        "-242256.53"
+      ],
+      "mae_diff_by_cumulative_90pct": [
+        [
+          "-188567.09",
+          "-103940.92"
+        ],
+        [
+          "-132361.53",
+          "-16320.39"
+        ],
+        [
+          "-276332.11",
+          "-114511.39"
+        ],
+        [
+          "-344342.59",
+          "-3342.04"
+        ],
+        [
+          "-379362.99",
+          "-27945.65"
+        ]
+      ],
+      "verdict_by_cumulative": [
+        "model better",
+        "model better",
+        "model better",
+        "model better",
+        "model better"
+      ],
+      "skill_by_cumulative": [
+        0.5,
+        0.341,
+        0.535,
+        0.487,
+        0.514
+      ],
+      "mae_diff_pooled": "-132221.54",
+      "mae_diff_pooled_90pct": [
+        "-160182.94",
+        "-98846.39"
+      ],
+      "verdict_pooled": "model better",
+      "skill_pooled": 0.519,
+      "mae_diff_30_day_total": "-242256.53",
+      "verdict_30_day_total": "model better",
+      "skill_30_day_total": 0.514,
+      "mae_diff_30_day_total_90pct": [
+        "-379362.99",
+        "-27945.65"
+      ]
+    }
+  },
+  "interval_coverage": {
+    "nominal": 0.8,
+    "by_group": [
+      0.682,
+      0.682,
+      0.669,
+      0.656,
+      0.792
+    ],
+    "overall": 0.696,
+    "overall_90pct": [
+      0.636,
+      0.764
+    ],
+    "below_lower": 0.161,
+    "above_upper": 0.143,
+    "by_month_of_group_start": {
+      "2025-07": {
+        "groups": 80,
+        "coverage": 0.775
+      },
+      "2025-08": {
+        "groups": 155,
+        "coverage": 0.781
+      },
+      "2025-09": {
+        "groups": 150,
+        "coverage": 0.707
+      },
+      "2025-10": {
+        "groups": 155,
+        "coverage": 0.748
+      },
+      "2025-11": {
+        "groups": 150,
+        "coverage": 0.547
+      },
+      "2025-12": {
+        "groups": 80,
+        "coverage": 0.613
+      }
+    }
+  },
+  "business_days_in_group_5": {
+    "0": 22,
+    "1": 48,
+    "2": 84
+  },
+  "cumulative_range_coverage": {
+    "note": "Added for forecast file 1.1 after the final period was seen; measurement only, the range was not adjusted.",
+    "nominal": 0.8,
+    "offsets_cents": {
+      "1": [
+        -14207051,
+        14710541
+      ],
+      "2": [
+        -22939858,
+        22360304
+      ],
+      "3": [
+        -31596142,
+        29696581
+      ],
+      "4": [
+        -38296882,
+        44679942
+      ],
+      "5": [
+        -38464445,
+        48327420
+      ]
+    },
+    "development_in_sample": [
+      0.799,
+      0.799,
+      0.801,
+      0.803,
+      0.799
+    ],
+    "cumulative_residual": {
+      "by_group_end": [
+        0.682,
+        0.779,
+        0.838,
+        0.89,
+        0.864
+      ],
+      "by_group_end_90pct": [
+        [
+          0.623,
+          0.786
+        ],
+        [
+          0.643,
+          0.916
+        ],
+        [
+          0.649,
+          0.948
+        ],
+        [
+          0.714,
+          1.0
+        ],
+        [
+          0.669,
+          1.0
+        ]
+      ],
+      "below_lower": [
+        0.175,
+        0.143,
+        0.11,
+        0.11,
+        0.13
+      ],
+      "above_upper": [
+        0.143,
+        0.078,
+        0.052,
+        0.0,
+        0.006
+      ]
+    },
+    "ending_balance": {
+      "by_group_end": [
+        0.325,
+        0.221,
+        0.247,
+        0.649,
+        0.708
+      ],
+      "by_group_end_90pct": [
+        [
+          0.253,
+          0.39
+        ],
+        [
+          0.182,
+          0.299
+        ],
+        [
+          0.182,
+          0.286
+        ],
+        [
+          0.571,
+          0.812
+        ],
+        [
+          0.584,
+          0.903
+        ]
+      ],
+      "below_lower": [
+        0.409,
+        0.351,
+        0.312,
+        0.175,
+        0.162
+      ],
+      "above_upper": [
+        0.266,
+        0.429,
+        0.442,
+        0.175,
+        0.13
+      ]
+    }
+  },
+  "non_overlapping_origins": [
+    {
+      "origin": "2025-07-01",
+      "targets": [
+        "2025-07-02",
+        "2025-07-31"
+      ],
+      "actual_30_day_total": "225228.03",
+      "group_mae": {
+        "model": "117383.69",
+        "same_days_last_year": "39517.05",
+        "mean_of_prior_years": "66917.52",
+        "zero": "56956.37"
+      },
+      "total_prediction": {
+        "model": "596324.11",
+        "same_days_last_year": "96531.60",
+        "mean_of_prior_years": "222224.96",
+        "zero": "0.00"
+      },
+      "total_error": {
+        "model": "-371096.08",
+        "same_days_last_year": "128696.43",
+        "mean_of_prior_years": "3003.07",
+        "zero": "225228.03"
+      },
+      "model_groups_inside_interval": 3,
+      "closest_on_groups": "same_days_last_year",
+      "closest_on_30_day_total": "mean_of_prior_years"
+    },
+    {
+      "origin": "2025-08-01",
+      "targets": [
+        "2025-08-02",
+        "2025-08-31"
+      ],
+      "actual_30_day_total": "289770.66",
+      "group_mae": {
+        "model": "83276.82",
+        "same_days_last_year": "44273.53",
+        "mean_of_prior_years": "142983.02",
+        "zero": "329395.87"
+      },
+      "total_prediction": {
+        "model": "-58315.90",
+        "same_days_last_year": "172300.23",
+        "mean_of_prior_years": "-86913.49",
+        "zero": "0.00"
+      },
+      "total_error": {
+        "model": "348086.56",
+        "same_days_last_year": "117470.43",
+        "mean_of_prior_years": "376684.15",
+        "zero": "289770.66"
+      },
+      "model_groups_inside_interval": 4,
+      "closest_on_groups": "same_days_last_year",
+      "closest_on_30_day_total": "same_days_last_year"
+    },
+    {
+      "origin": "2025-09-01",
+      "targets": [
+        "2025-09-02",
+        "2025-10-01"
+      ],
+      "actual_30_day_total": "154800.16",
+      "group_mae": {
+        "model": "107635.30",
+        "same_days_last_year": "20438.13",
+        "mean_of_prior_years": "101540.39",
+        "zero": "323471.39"
+      },
+      "total_prediction": {
+        "model": "236167.92",
+        "same_days_last_year": "158009.88",
+        "mean_of_prior_years": "179502.09",
+        "zero": "0.00"
+      },
+      "total_error": {
+        "model": "-81367.76",
+        "same_days_last_year": "-3209.72",
+        "mean_of_prior_years": "-24701.93",
+        "zero": "154800.16"
+      },
+      "model_groups_inside_interval": 3,
+      "closest_on_groups": "same_days_last_year",
+      "closest_on_30_day_total": "same_days_last_year"
+    },
+    {
+      "origin": "2025-10-01",
+      "targets": [
+        "2025-10-02",
+        "2025-10-31"
+      ],
+      "actual_30_day_total": "296479.86",
+      "group_mae": {
+        "model": "93353.33",
+        "same_days_last_year": "93971.53",
+        "mean_of_prior_years": "102353.88",
+        "zero": "282864.87"
+      },
+      "total_prediction": {
+        "model": "-9128.16",
+        "same_days_last_year": "-173377.80",
+        "mean_of_prior_years": "36089.36",
+        "zero": "0.00"
+      },
+      "total_error": {
+        "model": "305608.02",
+        "same_days_last_year": "469857.66",
+        "mean_of_prior_years": "260390.50",
+        "zero": "296479.86"
+      },
+      "model_groups_inside_interval": 4,
+      "closest_on_groups": "model",
+      "closest_on_30_day_total": "mean_of_prior_years"
+    },
+    {
+      "origin": "2025-11-01",
+      "targets": [
+        "2025-11-02",
+        "2025-12-01"
+      ],
+      "actual_30_day_total": "902165.24",
+      "group_mae": {
+        "model": "156155.27",
+        "same_days_last_year": "32862.68",
+        "mean_of_prior_years": "293428.55",
+        "zero": "272992.00"
+      },
+      "total_prediction": {
+        "model": "1507061.57",
+        "same_days_last_year": "946235.84",
+        "mean_of_prior_years": "832296.85",
+        "zero": "0.00"
+      },
+      "total_error": {
+        "model": "-604896.33",
+        "same_days_last_year": "-44070.60",
+        "mean_of_prior_years": "69868.39",
+        "zero": "902165.24"
+      },
+      "model_groups_inside_interval": 3,
+      "closest_on_groups": "same_days_last_year",
+      "closest_on_30_day_total": "same_days_last_year"
+    },
+    {
+      "origin": "2025-12-01",
+      "targets": [
+        "2025-12-02",
+        "2025-12-31"
+      ],
+      "actual_30_day_total": "1322548.85",
+      "group_mae": {
+        "model": "119526.77",
+        "same_days_last_year": "58115.09",
+        "mean_of_prior_years": "176420.55",
+        "zero": "352461.09"
+      },
+      "total_prediction": {
+        "model": "1540994.02",
+        "same_days_last_year": "1252498.13",
+        "mean_of_prior_years": "945493.75",
+        "zero": "0.00"
+      },
+      "total_error": {
+        "model": "-218445.17",
+        "same_days_last_year": "70050.72",
+        "mean_of_prior_years": "377055.10",
+        "zero": "1322548.85"
+      },
+      "model_groups_inside_interval": 3,
+      "closest_on_groups": "same_days_last_year",
+      "closest_on_30_day_total": "same_days_last_year"
+    }
+  ],
+  "demo": {
+    "origin": "2025-10-31",
+    "forecast_file_matches_frozen_model": true,
+    "groups": [
+      {
+        "group": 1,
+        "first_day": "2025-11-01",
+        "last_day": "2025-11-07",
+        "days": 7,
+        "actual": "-154588.46",
+        "prediction": {
+          "model": "-184048.96",
+          "same_days_last_year": "-182137.03",
+          "mean_of_prior_years": "430607.69",
+          "zero": "0.00"
+        },
+        "model_lower": "-326119.47",
+        "model_upper": "-36943.55",
+        "inside_interval": true,
+        "abs_error": {
+          "model": "29460.50",
+          "same_days_last_year": "27548.57",
+          "mean_of_prior_years": "585196.15",
+          "zero": "154588.46"
+        },
+        "closest": "same_days_last_year"
+      },
+      {
+        "group": 2,
+        "first_day": "2025-11-08",
+        "last_day": "2025-11-14",
+        "days": 7,
+        "actual": "1014305.75",
+        "prediction": {
+          "model": "1514676.50",
+          "same_days_last_year": "1051540.02",
+          "mean_of_prior_years": "396159.55",
+          "zero": "0.00"
+        },
+        "model_lower": "1370042.00",
+        "model_upper": "1661781.91",
+        "inside_interval": false,
+        "abs_error": {
+          "model": "500370.75",
+          "same_days_last_year": "37234.27",
+          "mean_of_prior_years": "618146.20",
+          "zero": "1014305.75"
+        },
+        "closest": "same_days_last_year"
+      },
+      {
+        "group": 3,
+        "first_day": "2025-11-15",
+        "last_day": "2025-11-21",
+        "days": 7,
+        "actual": "101719.29",
+        "prediction": {
+          "model": "43239.77",
+          "same_days_last_year": "165201.49",
+          "mean_of_prior_years": "66494.55",
+          "zero": "0.00"
+        },
+        "model_lower": "-100274.92",
+        "model_upper": "190345.18",
+        "inside_interval": true,
+        "abs_error": {
+          "model": "58479.52",
+          "same_days_last_year": "63482.20",
+          "mean_of_prior_years": "35224.74",
+          "zero": "101719.29"
+        },
+        "closest": "mean_of_prior_years"
+      },
+      {
+        "group": 4,
+        "first_day": "2025-11-22",
+        "last_day": "2025-11-28",
+        "days": 7,
+        "actual": "17537.59",
+        "prediction": {
+          "model": "166983.05",
+          "same_days_last_year": "-15035.24",
+          "mean_of_prior_years": "-97597.04",
+          "zero": "0.00"
+        },
+        "model_lower": "23468.36",
+        "model_upper": "314088.46",
+        "inside_interval": false,
+        "abs_error": {
+          "model": "149445.46",
+          "same_days_last_year": "32572.83",
+          "mean_of_prior_years": "115134.63",
+          "zero": "17537.59"
+        },
+        "closest": "zero"
+      },
+      {
+        "group": 5,
+        "first_day": "2025-11-29",
+        "last_day": "2025-11-30",
+        "days": 2,
+        "actual": "0.00",
+        "prediction": {
+          "model": "0.00",
+          "same_days_last_year": "0.00",
+          "mean_of_prior_years": "0.00",
+          "zero": "0.00"
+        },
+        "model_lower": "0.00",
+        "model_upper": "0.00",
+        "inside_interval": true,
+        "abs_error": {
+          "model": "0.00",
+          "same_days_last_year": "0.00",
+          "mean_of_prior_years": "0.00",
+          "zero": "0.00"
+        },
+        "closest": "model = same_days_last_year = mean_of_prior_years = zero"
+      }
+    ],
+    "cumulative": [
+      {
+        "through": "2025-11-07",
+        "days": 7,
+        "actual": "-154588.46",
+        "prediction": {
+          "model": "-184048.96",
+          "same_days_last_year": "-182137.03",
+          "mean_of_prior_years": "430607.69",
+          "zero": "0.00"
+        },
+        "abs_error": {
+          "model": "29460.50",
+          "same_days_last_year": "27548.57",
+          "mean_of_prior_years": "585196.15",
+          "zero": "154588.46"
+        },
+        "closest": "same_days_last_year"
+      },
+      {
+        "through": "2025-11-14",
+        "days": 14,
+        "actual": "859717.29",
+        "prediction": {
+          "model": "1330627.54",
+          "same_days_last_year": "869402.99",
+          "mean_of_prior_years": "826767.24",
+          "zero": "0.00"
+        },
+        "abs_error": {
+          "model": "470910.25",
+          "same_days_last_year": "9685.70",
+          "mean_of_prior_years": "32950.05",
+          "zero": "859717.29"
+        },
+        "closest": "same_days_last_year"
+      },
+      {
+        "through": "2025-11-21",
+        "days": 21,
+        "actual": "961436.58",
+        "prediction": {
+          "model": "1373867.31",
+          "same_days_last_year": "1034604.48",
+          "mean_of_prior_years": "893261.79",
+          "zero": "0.00"
+        },
+        "abs_error": {
+          "model": "412430.73",
+          "same_days_last_year": "73167.90",
+          "mean_of_prior_years": "68174.79",
+          "zero": "961436.58"
+        },
+        "closest": "mean_of_prior_years"
+      },
+      {
+        "through": "2025-11-28",
+        "days": 28,
+        "actual": "978974.17",
+        "prediction": {
+          "model": "1540850.36",
+          "same_days_last_year": "1019569.24",
+          "mean_of_prior_years": "795664.75",
+          "zero": "0.00"
+        },
+        "abs_error": {
+          "model": "561876.19",
+          "same_days_last_year": "40595.07",
+          "mean_of_prior_years": "183309.42",
+          "zero": "978974.17"
+        },
+        "closest": "same_days_last_year"
+      },
+      {
+        "through": "2025-11-30",
+        "days": 30,
+        "actual": "978974.17",
+        "prediction": {
+          "model": "1540850.36",
+          "same_days_last_year": "1019569.24",
+          "mean_of_prior_years": "795664.75",
+          "zero": "0.00"
+        },
+        "abs_error": {
+          "model": "561876.19",
+          "same_days_last_year": "40595.07",
+          "mean_of_prior_years": "183309.42",
+          "zero": "978974.17"
+        },
+        "closest": "same_days_last_year"
+      }
+    ],
+    "groups_inside_interval": 3,
+    "note": "One origin: an illustration, not statistical evidence."
+  },
+  "development": {
+    "source": "data/models/cedar_hollow/model_record.json (quoted, not recomputed)",
+    "origins": {
+      "first": "2024-01-01",
+      "last": "2025-06-01",
+      "count": 518,
+      "independent_30_day_windows_approx": 17
+    },
+    "selected": {
+      "name": "ridge_calendar_tax_days",
+      "algorithm": "ridge",
+      "features": "calendar_tax_days",
+      "hyperparameters": {
+        "alpha": 10.0
+      }
+    },
+    "results": [
+      {
+        "name": "same_days_last_year",
+        "kind": "reference (non-ML)",
+        "mae_by_group": [
+          "145245.24",
+          "145096.64",
+          "146658.07",
+          "146756.37",
+          "111955.55"
+        ],
+        "mae_overall": "139142.37",
+        "rmse_overall": "237182.16",
+        "mae_30_day_total": "205777.32"
+      },
+      {
+        "name": "mean_of_prior_years",
+        "kind": "reference (non-ML)",
+        "mae_by_group": [
+          "164945.14",
+          "165361.43",
+          "165192.25",
+          "166452.34",
+          "118479.65"
+        ],
+        "mae_overall": "156086.16",
+        "rmse_overall": "247007.44",
+        "mae_30_day_total": "179740.42"
+      },
+      {
+        "name": "zero",
+        "kind": "reference (non-ML)",
+        "mae_by_group": [
+          "249313.77",
+          "249936.86",
+          "251030.89",
+          "250069.01",
+          "125751.73"
+        ],
+        "mae_overall": "225220.45",
+        "rmse_overall": "309060.24",
+        "mae_30_day_total": "369795.81"
+      },
+      {
+        "name": "ridge_calendar_tax_days",
+        "kind": "candidate",
+        "algorithm": "ridge",
+        "features": "calendar_tax_days",
+        "hyperparameters": {
+          "alpha": 10.0
+        },
+        "training_origins": 700,
+        "training_origin_range": [
+          "2022-01-01",
+          "2023-12-01"
+        ],
+        "mae_by_group": [
+          "107561.54",
+          "109007.02",
+          "108125.71",
+          "109004.83",
+          "80645.18"
+        ],
+        "mae_overall": "102868.86",
+        "rmse_overall": "156909.53",
+        "mae_30_day_total": "264563.15"
+      }
+    ],
+    "selected_versus_references": {
+      "same_days_last_year": {
+        "skill_mae_overall": 0.261,
+        "mae_overall_minus_reference_90pct": [
+          "-58681.90",
+          "-22054.80"
+        ],
+        "skill_mae_30_day_total": -0.286,
+        "mae_30_day_total_minus_reference_90pct": [
+          "22029.55",
+          "108238.69"
+        ]
+      },
+      "mean_of_prior_years": {
+        "skill_mae_overall": 0.341,
+        "mae_overall_minus_reference_90pct": [
+          "-76056.14",
+          "-38422.87"
+        ],
+        "skill_mae_30_day_total": -0.472,
+        "mae_30_day_total_minus_reference_90pct": [
+          "49823.74",
+          "136491.47"
+        ]
+      }
+    },
+    "interval_coverage": {
+      "coverage_on_development_in_sample": {
+        "by_group": [
+          0.799,
+          0.799,
+          0.797,
+          0.795,
+          0.826
+        ],
+        "overall": 0.803
+      },
+      "coverage_split_halves": {
+        "first_half_calibrates_second": {
+          "by_group": [
+            0.795,
+            0.784,
+            0.784,
+            0.78,
+            0.815
+          ],
+          "overall": 0.792
+        },
+        "second_half_calibrates_first": {
+          "by_group": [
+            0.795,
+            0.826,
+            0.807,
+            0.819,
+            0.838
+          ],
+          "overall": 0.817
+        },
+        "split_at_origin": "2024-09-16"
+      }
+    },
+    "post_hoc_note": "Within each candidate, the hyperparameters with the lowest overall development MAE. Across candidates, the linear (ridge) candidate with the lowest overall development MAE, unless a non-linear candidate's MAE is more than 10% lower and the 90% block-bootstrap interval of the MAE difference is entirely below zero. The rule and the candidate ridge_calendar_tax_days were added after a first look at development results (the full month x day-of-month grid split payroll Fridays across cells and drifted as their dates moved); no data after 2025-07-01 was used."
+  },
+  "post_hoc_tax_window": {
+    "note": "Post-hoc diagnostic, added after the final results were seen; not part of the pre-declared plan and not used to change anything.",
+    "model_per_business_day": {
+      "05": "338909.30",
+      "11": "450201.46",
+      "12": "320571.35"
+    },
+    "rows": [
+      {
+        "month": "2022-05",
+        "business_days_10_12": 3,
+        "model_contribution": "1016727.90",
+        "local_tax_posted_10_12": "1132769.83",
+        "contribution_minus_posted": "-116041.93"
+      },
+      {
+        "month": "2022-11",
+        "business_days_10_12": 2,
+        "model_contribution": "900402.92",
+        "local_tax_posted_10_12": "1019954.57",
+        "contribution_minus_posted": "-119551.65"
+      },
+      {
+        "month": "2022-12",
+        "business_days_10_12": 1,
+        "model_contribution": "320571.35",
+        "local_tax_posted_10_12": "951168.27",
+        "contribution_minus_posted": "-630596.92"
+      },
+      {
+        "month": "2023-05",
+        "business_days_10_12": 3,
+        "model_contribution": "1016727.90",
+        "local_tax_posted_10_12": "1193592.85",
+        "contribution_minus_posted": "-176864.95"
+      },
+      {
+        "month": "2023-11",
+        "business_days_10_12": 1,
+        "model_contribution": "450201.46",
+        "local_tax_posted_10_12": "1126824.61",
+        "contribution_minus_posted": "-676623.15"
+      },
+      {
+        "month": "2023-12",
+        "business_days_10_12": 2,
+        "model_contribution": "641142.69",
+        "local_tax_posted_10_12": "1006754.93",
+        "contribution_minus_posted": "-365612.24"
+      },
+      {
+        "month": "2024-05",
+        "business_days_10_12": 1,
+        "model_contribution": "338909.30",
+        "local_tax_posted_10_12": "1096735.83",
+        "contribution_minus_posted": "-757826.53"
+      },
+      {
+        "month": "2024-11",
+        "business_days_10_12": 2,
+        "model_contribution": "900402.92",
+        "local_tax_posted_10_12": "1175965.45",
+        "contribution_minus_posted": "-275562.53"
+      },
+      {
+        "month": "2024-12",
+        "business_days_10_12": 3,
+        "model_contribution": "961714.04",
+        "local_tax_posted_10_12": "1049581.49",
+        "contribution_minus_posted": "-87867.45"
+      },
+      {
+        "month": "2025-05",
+        "business_days_10_12": 1,
+        "model_contribution": "338909.30",
+        "local_tax_posted_10_12": "1318815.24",
+        "contribution_minus_posted": "-979905.94"
+      },
+      {
+        "month": "2025-11",
+        "business_days_10_12": 3,
+        "model_contribution": "1350604.39",
+        "local_tax_posted_10_12": "1138644.86",
+        "contribution_minus_posted": "211959.53"
+      },
+      {
+        "month": "2025-12",
+        "business_days_10_12": 3,
+        "model_contribution": "961714.04",
+        "local_tax_posted_10_12": "1167112.67",
+        "contribution_minus_posted": "-205398.63"
+      }
+    ]
+  },
+  "post_hoc_sdly_candidate": {
+    "note": "Post hoc: added after the final evaluation of version 1.0.0 was seen; not a clean holdout. Selection used development origins only (SELECTION_RULE unchanged); these final-period scores were not used for any choice. In the versus blocks, 'model' means this candidate.",
+    "candidate": "ridge_calendar_tax_days_sdly",
+    "features": "calendar_tax_days_history",
+    "feature_names": [
+      "bd_mon_c0",
+      "bd_mon_c1",
+      "bd_tue_c0",
+      "bd_tue_c1",
+      "bd_wed_c0",
+      "bd_wed_c1",
+      "bd_thu_c0",
+      "bd_thu_c1",
+      "bd_fri_c0",
+      "bd_fri_c1",
+      "bd_dom_01_03",
+      "bd_dom_04_07",
+      "bd_dom_08_09",
+      "bd_dom_10_12",
+      "bd_dom_13_15",
+      "bd_dom_16_20",
+      "bd_dom_21_25",
+      "bd_dom_26_31",
+      "bd_month_01",
+      "bd_month_02",
+      "bd_month_03",
+      "bd_month_04",
+      "bd_month_05",
+      "bd_month_06",
+      "bd_month_07",
+      "bd_month_08",
+      "bd_month_09",
+      "bd_month_10",
+      "bd_month_11",
+      "bd_month_12",
+      "bd_first_of_month",
+      "bd_last_of_month",
+      "bd_month_01_dom_10_12",
+      "bd_month_02_dom_10_12",
+      "bd_month_03_dom_10_12",
+      "bd_month_04_dom_10_12",
+      "bd_month_05_dom_10_12",
+      "bd_month_06_dom_10_12",
+      "bd_month_07_dom_10_12",
+      "bd_month_08_dom_10_12",
+      "bd_month_09_dom_10_12",
+      "bd_month_10_dom_10_12",
+      "bd_month_11_dom_10_12",
+      "bd_month_12_dom_10_12",
+      "hist_same_days_last_year"
+    ],
+    "hyperparameters": {
+      "alpha": 1.0
+    },
+    "selected_on_development": false,
+    "development": {
+      "candidate_by_alpha": [
+        {
+          "name": "ridge_calendar_tax_days_sdly",
+          "kind": "candidate",
+          "algorithm": "ridge",
+          "features": "calendar_tax_days_history",
+          "hyperparameters": {
+            "alpha": 1.0
+          },
+          "training_origins": 337,
+          "training_origin_range": [
+            "2022-12-30",
+            "2023-12-01"
+          ],
+          "mae_by_group": [
+            "117651.76",
+            "118279.82",
+            "119161.35",
+            "120023.67",
+            "85974.23"
+          ],
+          "mae_overall": "112218.17",
+          "rmse_overall": "178190.09",
+          "mae_30_day_total": "256846.67"
+        },
+        {
+          "name": "ridge_calendar_tax_days_sdly",
+          "kind": "candidate",
+          "algorithm": "ridge",
+          "features": "calendar_tax_days_history",
+          "hyperparameters": {
+            "alpha": 10.0
+          },
+          "training_origins": 337,
+          "training_origin_range": [
+            "2022-12-30",
+            "2023-12-01"
+          ],
+          "mae_by_group": [
+            "119481.24",
+            "119876.04",
+            "120844.36",
+            "121614.22",
+            "91003.88"
+          ],
+          "mae_overall": "114563.95",
+          "rmse_overall": "178721.30",
+          "mae_30_day_total": "239992.62"
+        },
+        {
+          "name": "ridge_calendar_tax_days_sdly",
+          "kind": "candidate",
+          "algorithm": "ridge",
+          "features": "calendar_tax_days_history",
+          "hyperparameters": {
+            "alpha": 100.0
+          },
+          "training_origins": 337,
+          "training_origin_range": [
+            "2022-12-30",
+            "2023-12-01"
+          ],
+          "mae_by_group": [
+            "128039.97",
+            "128075.83",
+            "129379.52",
+            "129965.93",
+            "101361.81"
+          ],
+          "mae_overall": "123364.61",
+          "rmse_overall": "199638.25",
+          "mae_30_day_total": "225984.52"
+        }
+      ],
+      "selected": {
+        "name": "ridge_calendar_tax_days",
+        "kind": "candidate",
+        "algorithm": "ridge",
+        "features": "calendar_tax_days",
+        "hyperparameters": {
+          "alpha": 10.0
+        },
+        "training_origins": 700,
+        "training_origin_range": [
+          "2022-01-01",
+          "2023-12-01"
+        ],
+        "mae_by_group": [
+          "107561.54",
+          "109007.02",
+          "108125.71",
+          "109004.83",
+          "80645.18"
+        ],
+        "mae_overall": "102868.86",
+        "rmse_overall": "156909.53",
+        "mae_30_day_total": "264563.15"
+      }
+    },
+    "fit": {
+      "origins": 885,
+      "first_origin": "2022-12-30",
+      "last_origin": "2025-06-01",
+      "cutoff_last_outcome_day": "2025-07-01",
+      "frozen_model_origins": 1248
+    },
+    "interval_offsets_cents": {
+      "1": [
+        -17462525,
+        17662942
+      ],
+      "2": [
+        -17628803,
+        17662942
+      ],
+      "3": [
+        -17628803,
+        17662942
+      ],
+      "4": [
+        -17628803,
+        17662942
+      ],
+      "5_bd0": [
+        0,
+        0
+      ],
+      "5_bd1": [
+        -11981913,
+        12854517
+      ],
+      "5_bd2": [
+        -14140258,
+        15966463
+      ]
+    },
+    "methods": {
+      "mae_by_group": [
+        "128090.60",
+        "133439.08",
+        "139242.00",
+        "141858.92",
+        "91661.88"
+      ],
+      "mae_by_group_90pct": [
+        [
+          "83487.14",
+          "197736.93"
+        ],
+        [
+          "85246.42",
+          "203499.71"
+        ],
+        [
+          "86789.45",
+          "204483.13"
+        ],
+        [
+          "88463.30",
+          "205701.85"
+        ],
+        [
+          "69514.23",
+          "116794.52"
+        ]
+      ],
+      "mae_pooled": "126858.49",
+      "mae_pooled_90pct": [
+        "87536.30",
+        "174196.47"
+      ],
+      "bias_by_group": [
+        "-24549.08",
+        "-14101.75",
+        "-12105.26",
+        "-19349.13",
+        "-4901.86"
+      ],
+      "bias_pooled": "-15001.41",
+      "rmse_by_group": [
+        "211557.64",
+        "216391.86",
+        "221057.16",
+        "223074.90",
+        "168634.99"
+      ],
+      "rmse_pooled": "209116.48",
+      "mae_cumulative": [
+        "128090.60",
+        "182998.38",
+        "223517.67",
+        "251402.69",
+        "259327.36"
+      ],
+      "mae_cumulative_90pct": [
+        [
+          "83487.14",
+          "197736.93"
+        ],
+        [
+          "103842.68",
+          "303059.46"
+        ],
+        [
+          "122850.02",
+          "371534.43"
+        ],
+        [
+          "149036.15",
+          "417769.22"
+        ],
+        [
+          "146633.31",
+          "437828.76"
+        ]
+      ],
+      "bias_cumulative": [
+        "-24549.08",
+        "-38650.82",
+        "-50756.09",
+        "-70105.22",
+        "-75007.07"
+      ],
+      "mae_30_day_total": "259327.36"
+    },
+    "versus": {
+      "frozen_model": {
+        "mae_diff_by_group": [
+          "3739.35",
+          "8318.46",
+          "8760.71",
+          "8881.79",
+          "-6999.58"
+        ],
+        "mae_diff_by_group_90pct": [
+          [
+            "-13221.31",
+            "36070.50"
+          ],
+          [
+            "-12014.48",
+            "38332.76"
+          ],
+          [
+            "-11452.12",
+            "38396.50"
+          ],
+          [
+            "-10852.47",
+            "38131.12"
+          ],
+          [
+            "-13358.67",
+            "1708.21"
+          ]
+        ],
+        "verdict_by_group": [
+          "not distinguishable (baseline lower)",
+          "not distinguishable (baseline lower)",
+          "not distinguishable (baseline lower)",
+          "not distinguishable (baseline lower)",
+          "not distinguishable (model lower)"
+        ],
+        "skill_by_group": [
+          -0.03,
+          -0.066,
+          -0.067,
+          -0.067,
+          0.071
+        ],
+        "mae_diff_by_cumulative": [
+          "3739.35",
+          "18200.89",
+          "27729.78",
+          "27821.09",
+          "29834.48"
+        ],
+        "mae_diff_by_cumulative_90pct": [
+          [
+            "-13221.31",
+            "36070.50"
+          ],
+          [
+            "-5740.20",
+            "71396.88"
+          ],
+          [
+            "-11319.41",
+            "96388.39"
+          ],
+          [
+            "-11767.05",
+            "115755.78"
+          ],
+          [
+            "-7436.57",
+            "115182.75"
+          ]
+        ],
+        "verdict_by_cumulative": [
+          "not distinguishable (baseline lower)",
+          "not distinguishable (baseline lower)",
+          "not distinguishable (baseline lower)",
+          "not distinguishable (baseline lower)",
+          "not distinguishable (baseline lower)"
+        ],
+        "skill_by_cumulative": [
+          -0.03,
+          -0.11,
+          -0.142,
+          -0.124,
+          -0.13
+        ],
+        "mae_diff_pooled": "4540.15",
+        "mae_diff_pooled_90pct": [
+          "-10637.96",
+          "25326.10"
+        ],
+        "verdict_pooled": "not distinguishable (baseline lower)",
+        "skill_pooled": -0.037,
+        "mae_diff_30_day_total": "29834.48",
+        "verdict_30_day_total": "not distinguishable (baseline lower)",
+        "skill_30_day_total": -0.13,
+        "mae_diff_30_day_total_90pct": [
+          "-7436.57",
+          "115182.75"
+        ]
+      },
+      "same_days_last_year": {
+        "mae_diff_by_group": [
+          "30997.82",
+          "35744.42",
+          "43022.70",
+          "48886.69",
+          "19375.13"
+        ],
+        "mae_diff_by_group_90pct": [
+          [
+            "-8620.81",
+            "80466.67"
+          ],
+          [
+            "-6463.22",
+            "87605.54"
+          ],
+          [
+            "-5831.13",
+            "87424.18"
+          ],
+          [
+            "-2712.16",
+            "92288.89"
+          ],
+          [
+            "-3027.44",
+            "37768.64"
+          ]
+        ],
+        "verdict_by_group": [
+          "not distinguishable (baseline lower)",
+          "not distinguishable (baseline lower)",
+          "not distinguishable (baseline lower)",
+          "not distinguishable (baseline lower)",
+          "not distinguishable (baseline lower)"
+        ],
+        "skill_by_group": [
+          -0.319,
+          -0.366,
+          -0.447,
+          -0.526,
+          -0.268
+        ],
+        "mae_diff_by_cumulative": [
+          "30997.82",
+          "62305.00",
+          "62859.18",
+          "72531.52",
+          "74553.45"
+        ],
+        "mae_diff_by_cumulative_90pct": [
+          [
+            "-8620.81",
+            "80466.67"
+          ],
+          [
+            "-10435.56",
+            "157182.74"
+          ],
+          [
+            "-28575.21",
+            "187505.95"
+          ],
+          [
+            "-33495.11",
+            "217919.65"
+          ],
+          [
+            "-43948.46",
+            "235306.38"
+          ]
+        ],
+        "verdict_by_cumulative": [
+          "not distinguishable (baseline lower)",
+          "not distinguishable (baseline lower)",
+          "not distinguishable (baseline lower)",
+          "not distinguishable (baseline lower)",
+          "not distinguishable (baseline lower)"
+        ],
+        "skill_by_cumulative": [
+          -0.319,
+          -0.516,
+          -0.391,
+          -0.405,
+          -0.403
+        ],
+        "mae_diff_pooled": "35605.35",
+        "mae_diff_pooled_90pct": [
+          "2982.99",
+          "68143.80"
+        ],
+        "verdict_pooled": "baseline better",
+        "skill_pooled": -0.39,
+        "mae_diff_30_day_total": "74553.45",
+        "verdict_30_day_total": "not distinguishable (baseline lower)",
+        "skill_30_day_total": -0.403,
+        "mae_diff_30_day_total_90pct": [
+          "-43948.46",
+          "235306.38"
+        ]
+      }
+    },
+    "interval_coverage": {
+      "nominal": 0.8,
+      "by_group": [
+        0.844,
+        0.838,
+        0.825,
+        0.805,
+        0.825
+      ],
+      "overall": 0.827,
+      "overall_90pct": [
+        0.76,
+        0.886
+      ],
+      "below_lower": 0.084,
+      "above_upper": 0.088,
+      "by_month_of_group_start": {
+        "2025-07": {
+          "groups": 80,
+          "coverage": 0.9
+        },
+        "2025-08": {
+          "groups": 155,
+          "coverage": 0.89
+        },
+        "2025-09": {
+          "groups": 150,
+          "coverage": 0.907
+        },
+        "2025-10": {
+          "groups": 155,
+          "coverage": 0.8
+        },
+        "2025-11": {
+          "groups": 150,
+          "coverage": 0.72
+        },
+        "2025-12": {
+          "groups": 80,
+          "coverage": 0.738
+        }
+      }
+    }
+  }
+}

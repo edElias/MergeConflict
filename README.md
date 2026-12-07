@@ -244,6 +244,98 @@ python3 ml/test_simulate_cedar_hollow.py
 php scripts/validate_seed.php data/simulation/cedar_hollow/transactions.csv --source=cedar-hollow-sim-v1 --profile=phase2b
 ```
 
+## Prepared history for forecasting (MER-63, ML-01)
+
+`ml/prepare.py` checks the simulated history's version and file hashes, validates every
+record (invalid ones are reported with line and reason and left out), reconciles all six
+funds to the cent, and writes the organization-wide daily and weekly cash flow, split into
+scheduled and unscheduled activity, to `data/prepared/cedar_hollow/` with a validation
+report, a reconciliation report, and a manifest of versions, hashes, and transformations.
+Its `as_of`, `horizon_groups`, and `outcomes` functions give the forecasting tickets the
+leakage-safe view at any forecast origin. Its README documents the rules, the week
+conventions, the chronology, and the limitations.
+
+`prepare.py` and its test need only Python 3. The model tickets use the pinned packages in
+`ml/requirements.txt`; create the virtual environment once (`.venv/` is ignored by Git; on
+macOS use `python3 -m venv .venv` and `.venv/bin/python`):
+
+```powershell
+py -3 -m venv .venv
+.venv\Scripts\python -m pip install -r ml/requirements.txt
+```
+
+```powershell
+python ml/prepare.py
+python ml/test_prepare.py
+```
+
+## Organization-wide ML prediction (MER-64, ML-02)
+
+`ml/model.py` predicts the organization-wide residual net cash movement (activity not already in
+known planning records) for the five horizon groups after a forecast origin (t+1..t+7, t+8..t+14,
+t+15..t+21, t+22..t+28, t+29..t+30), each with an 80% interval. The model is a ridge regression
+on calendar counts: payroll cycle, day of month, month, and tax-distribution days. It was chosen
+on 2024 to mid-2025 development origins against same-days-last-year and other simple references,
+refit once on outcomes through 2025-07-01, and frozen. `data/models/cedar_hollow/` holds the
+model, its record (versions, dataset hashes, development results), and the ML forecast for
+November 2025 from 2025-10-31. Its README documents the choice (OD-06), the protocol, the
+results, including where the simple references do better, and the limitations. The data is
+simulated.
+
+```powershell
+.venv\Scripts\python ml/model.py train
+.venv\Scripts\python ml/model.py predict
+.venv\Scripts\python -m unittest discover -s ml -p "test_*.py"
+```
+
+`.gitattributes` turns off line-ending conversion for `data/simulation/`, `data/prepared/` and
+`data/models/cedar_hollow/`, whose files are checked by their byte hashes.
+
+## Combined cash forecast (MER-65, ML-03)
+
+`ml/combine.py` combines posted organization cash at a forecast origin, the commitments and
+expected inflows still open then (Planned or Expected; each counted once, in the week of its
+effective date), and the ML estimate, into five weekly ending balances over 30 days: one known
+only, one with the ML estimate. Overdue open records are listed but not added. It only reads
+data. `data/forecast/cedar_hollow/combined_forecast.json` is the saved forecast from
+2025-10-31 that the app reads (contract v1.1); its README documents the rules, the file format,
+the evidence on overdue records, and the limitations. The data is simulated.
+
+```powershell
+.venv\Scripts\python ml/combine.py
+.venv\Scripts\python ml/combine.py check
+.venv\Scripts\python -m unittest discover -s ml -p "test_*.py"
+```
+
+## Saved forecast run in CivicFunds (MER-66)
+
+`getForecastRun()` in `includes/forecast_run_data.php` reads and validates the saved forecast
+(`data/forecast/cedar_hollow/combined_forecast.json`), and `forecast_run.php` returns the same
+result as JSON to signed-in users. PHP only reads the file: it never runs Python. A missing or
+invalid file is reported as "forecast unavailable" with a reason and no numbers. The Forecast
+page and dashboard preview are not connected yet (MER-67, MER-71). The interface is documented
+in `docs/forecast_interface.md`.
+
+```powershell
+php tests/forecast_run_test.php
+php tests/forecast_run_real_test.php
+php tests/forecast_run_endpoint_test.php
+```
+
+## ML model evaluation (MER-69, ML-06)
+
+`ml/evaluate.py` scores the frozen model once on the final period (forecasts made 2025-07-01
+to 2025-12-01) against non-ML baselines on the same origins, inputs, and targets, and
+evaluates the November demo forecast. The initial comparison (December 6, 2026) is in
+`docs/ml_model_evaluation.md`: the "same days last year" baseline beat the model on that
+period. Results are in `data/evaluation/cedar_hollow/`. Accuracy figures stay in that report
+and the presentation, not on any page of the app. The data is simulated.
+
+```powershell
+.venv\Scripts\python ml/evaluate.py
+.venv\Scripts\python -m unittest discover -s ml -p "test_*.py"
+```
+
 ## Edit planning records (PLAN-03)
 
 Each row on **Inflows & Commitments** has an **Edit** link that opens
