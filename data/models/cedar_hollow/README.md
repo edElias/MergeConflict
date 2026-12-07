@@ -135,6 +135,7 @@ five groups. Lower is better. References are non-ML.
 | ridge_calendar_month_dom (all 96 month x bin cells) | alpha=10 | 700 | 120,979 | 122,245 | 124,230 | 123,326 | 84,997 | 115,156 | 171,875 | 267,668 |
 | ridge_calendar_history (+ same days last year, trailing level) | alpha=100 | 337 | 130,713 | 131,226 | 132,861 | 133,134 | 103,777 | 126,342 | 208,598 | 220,168 |
 | hgb_calendar_history (HistGradientBoosting) | lr 0.05, 500 iter, depth 3 | 337 | 111,045 | 110,879 | 113,001 | 114,697 | 93,917 | 108,708 | 178,882 | 202,293 |
+| ridge_calendar_tax_days_sdly (+ same days last year; post hoc, see below) | alpha=1 | 337 | 117,652 | 118,280 | 119,161 | 120,024 | 85,974 | 112,218 | 178,190 | 256,847 |
 
 Each candidate's best alpha is shown; every hyperparameter setting is in `model_record.json`.
 
@@ -155,6 +156,11 @@ Each candidate's best alpha is shown; every hyperparameter setting is in `model_
   10th-12th interactions fixed it with fewer features. That is selection on development data,
   so its development MAE is somewhat optimistic. The final-origin evaluation (MER-69) is the
   unbiased check.
+- `ridge_calendar_tax_days_sdly` (the selected features plus same days last year, same alpha grid)
+  was added after the final evaluation of 1.0.0 was seen. It was compared on development only,
+  under the unchanged selection rule, and was not selected; version 1.0.0 and `model.json` are
+  unchanged. Its post hoc final-period scores are in `docs/ml_model_evaluation.md` and are not a
+  clean holdout.
 
 ## Interval
 

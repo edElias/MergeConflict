@@ -33,6 +33,10 @@ last year" forecast beat the ML model.**
 - **November demo forecast:** the model missed November's 30-day total by {{demo_model_total_err}};
   same days last year missed by {{demo_sdly_total_err}}. The model over-predicted the week of the
   November property tax distribution ({{demo_g2_first}} to {{demo_g2_last}}) by {{demo_g2_model_err}}.
+- **"Same days last year" as a model feature (tried post hoc, after these results):** it lost on
+  development ({{ph_dev_overall}} vs {{ph_sel_dev_overall}}), so version 1.0.0 stays. Not a clean
+  holdout: on the final period it scored {{ph_pooled}} per weekly group, against {{model_pooled}}
+  for 1.0.0 and {{sdly_pooled}} for the baseline. See [the experiment](#post-hoc-experiment-same-days-last-year-as-a-ridge-feature).
 - **How much evidence:** {{n_origins}} daily forecast origins, but they overlap, so this is about
   {{windows_30}} independent 30-day windows (about {{windows_7}} independent weeks). Treat every
   number as a rough indication.
@@ -121,8 +125,9 @@ Written in the MER-69 progress log before anything after 2025-07-01 was computed
 
 {{plan}}
 
-The plan was not changed after scoring. One post-hoc diagnostic was added afterwards and is
-labelled as such [below](#post-hoc-diagnostic-the-tax-day-feature).
+The plan was not changed after scoring. One post-hoc diagnostic and one post-hoc experiment were
+added afterwards and are labelled as such [below](#post-hoc-diagnostic-the-tax-day-feature) and
+[below](#post-hoc-experiment-same-days-last-year-as-a-ridge-feature).
 
 ## Results on development (quoted from the model record)
 
@@ -245,6 +250,39 @@ This is a specification weakness of the frozen model, not a coding error: the co
 model README documents. It is reported, not fixed: changing the model in response to final-period
 results would make this evaluation meaningless for the changed model (see
 [Decisions for Deep](#decisions-for-deep)).
+
+## Post-hoc experiment: same days last year as a ridge feature
+
+*Added after the final evaluation of version 1.0.0 was seen; not a clean holdout. Version 1.0.0
+is unchanged and still the model.*
+
+The project manager asked to try "same days last year" as a feature. One candidate was specified
+in advance and nothing else was tuned: `{{ph_candidate}}`, the selected model's features plus the
+same-days-last-year value for each group, ridge with the same alpha grid (1, 10, 100). It was fitted
+on the initial training origins and compared on development origins only, under the unchanged
+selection rule; nothing after 2025-07-01 influenced the choice.
+
+**Handicap:** the history feature needs a full prior year, so the candidate trains on
+{{ph_train_origins}} origins instead of {{ph_sel_train_origins}} (and, refit, on {{ph_fit_origins}}
+origins from {{ph_fit_first}} instead of {{ph_frozen_fit_origins}}). This is how the history
+features work; it was not worked around. Development MAE in dollars:
+
+{{table:post_hoc_sdly_development}}
+
+Its best development MAE, {{ph_dev_overall}} (alpha {{ph_alpha}}), is higher than the selected
+model's {{ph_sel_dev_overall}}, so it {{ph_selected}} selected and version 1.0.0 stays.
+
+**Post hoc final-period scores** (the candidate at alpha {{ph_alpha}}, refit on the fit origins, scored
+on the same {{n_origins}} final origins and targets as above, with an 80% interval made the same way
+as the frozen model's, from its own development errors). These numbers were not used for any
+choice:
+
+{{table:post_hoc_sdly_final}}
+
+Candidate minus frozen 1.0.0: pooled weekly MAE {{ph_vs_model_pooled}}; 30-day total
+{{ph_vs_model_total}}. Candidate minus same days last year: pooled weekly MAE {{ph_vs_sdly_pooled}};
+30-day total {{ph_vs_sdly_total}}. Adding the feature did not bring the model level with same days
+last year used on its own.
 
 ## Uncertainty and how little independent evidence there is
 

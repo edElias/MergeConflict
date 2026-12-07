@@ -33,6 +33,10 @@ last year" forecast beat the ML model.**
 - **November demo forecast:** the model missed November's 30-day total by $561,876;
   same days last year missed by $40,595. The model over-predicted the week of the
   November property tax distribution (2025-11-08 to 2025-11-14) by $500,371.
+- **"Same days last year" as a model feature (tried post hoc, after these results):** it lost on
+  development ($112,218 vs $102,869), so version 1.0.0 stays. Not a clean
+  holdout: on the final period it scored $126,858 per weekly group, against $122,318
+  for 1.0.0 and $91,253 for the baseline. See [the experiment](#post-hoc-experiment-same-days-last-year-as-a-ridge-feature).
 - **How much evidence:** 154 daily forecast origins, but they overlap, so this is about
   5.1 independent 30-day windows (about 26 independent weeks). Treat every
   number as a rough indication.
@@ -129,8 +133,9 @@ Written in the MER-69 progress log before anything after 2025-07-01 was computed
 - Raw picture: the six non-overlapping origins on the 1st of each month, July to December 2025.
 - Demonstration: origin 2025-10-31, per group, cumulative and 30-day total; one origin, no statistical weight.
 
-The plan was not changed after scoring. One post-hoc diagnostic was added afterwards and is
-labelled as such [below](#post-hoc-diagnostic-the-tax-day-feature).
+The plan was not changed after scoring. One post-hoc diagnostic and one post-hoc experiment were
+added afterwards and are labelled as such [below](#post-hoc-diagnostic-the-tax-day-feature) and
+[below](#post-hoc-experiment-same-days-last-year-as-a-ridge-feature).
 
 ## Results on development (quoted from the model record)
 
@@ -343,6 +348,48 @@ This is a specification weakness of the frozen model, not a coding error: the co
 model README documents. It is reported, not fixed: changing the model in response to final-period
 results would make this evaluation meaningless for the changed model (see
 [Decisions for Deep](#decisions-for-deep)).
+
+## Post-hoc experiment: same days last year as a ridge feature
+
+*Added after the final evaluation of version 1.0.0 was seen; not a clean holdout. Version 1.0.0
+is unchanged and still the model.*
+
+The project manager asked to try "same days last year" as a feature. One candidate was specified
+in advance and nothing else was tuned: `ridge_calendar_tax_days_sdly`, the selected model's features plus the
+same-days-last-year value for each group, ridge with the same alpha grid (1, 10, 100). It was fitted
+on the initial training origins and compared on development origins only, under the unchanged
+selection rule; nothing after 2025-07-01 influenced the choice.
+
+**Handicap:** the history feature needs a full prior year, so the candidate trains on
+337 origins instead of 700 (and, refit, on 885
+origins from 2022-12-30 instead of 1248). This is how the history
+features work; it was not worked around. Development MAE in dollars:
+
+| Method | Alpha | Training origins | t+1..7 | t+8..14 | t+15..21 | t+22..28 | t+29..30 | Overall | 30-day total |
+|---|---|---|---|---|---|---|---|---|---|
+| ridge_calendar_tax_days_sdly (post hoc) | 1 | 337 | $117,652 | $118,280 | $119,161 | $120,024 | $85,974 | $112,218 | $256,847 |
+| ridge_calendar_tax_days_sdly (post hoc) | 10 | 337 | $119,481 | $119,876 | $120,844 | $121,614 | $91,004 | $114,564 | $239,993 |
+| ridge_calendar_tax_days_sdly (post hoc) | 100 | 337 | $128,040 | $128,076 | $129,380 | $129,966 | $101,362 | $123,365 | $225,985 |
+| ridge_calendar_tax_days (selected, 1.0.0) | 10 | 700 | $107,562 | $109,007 | $108,126 | $109,005 | $80,645 | $102,869 | $264,563 |
+
+Its best development MAE, $112,218 (alpha 1), is higher than the selected
+model's $102,869, so it was not selected and version 1.0.0 stays.
+
+**Post hoc final-period scores** (the candidate at alpha 1, refit on the fit origins, scored
+on the same 154 final origins and targets as above, with an 80% interval made the same way
+as the frozen model's, from its own development errors). These numbers were not used for any
+choice:
+
+| Method | Pooled weekly MAE (90% CI) | 30-day total MAE (90% CI) | Bias pooled | 80% interval coverage (90% CI) |
+|---|---|---|---|---|
+| ridge_calendar_tax_days_sdly, alpha 1 (post hoc) | $126,858 ($87,536 to $174,196) | $259,327 ($146,633 to $437,829) | −$15,001 | 82.7% (76.0% to 88.6%) |
+| ML model 1.0.0 (frozen) | $122,318 ($97,116 to $149,585) | $229,493 ($141,423 to $334,215) | −$12,605 | 69.6% (63.6% to 76.4%) |
+| Same days last year | $91,253 ($77,249 to $114,074) | $184,774 ($149,880 to $257,688) | +$29,547 | no interval |
+
+Candidate minus frozen 1.0.0: pooled weekly MAE +$4,540 (90% interval −$10,638 to +$25,326); 30-day total
++$29,834 (90% interval −$7,437 to +$115,183). Candidate minus same days last year: pooled weekly MAE +$35,605 (90% interval +$2,983 to +$68,144);
+30-day total +$74,553 (90% interval −$43,948 to +$235,306). Adding the feature did not bring the model level with same days
+last year used on its own.
 
 ## Uncertainty and how little independent evidence there is
 

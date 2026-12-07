@@ -131,6 +131,16 @@ class EvaluationTest(unittest.TestCase):
         for (_, last), (first, _) in zip(windows, windows[1:]):
             self.assertLess(last, first)  # the six 30-day windows do not overlap
 
+    def test_post_hoc_candidate_is_labelled_and_was_not_chosen_on_final_scores(self):
+        ph = self.results["post_hoc_sdly_candidate"]
+        self.assertIn("not a clean holdout", ph["note"])
+        self.assertFalse(ph["selected_on_development"])
+        rows = ph["development"]["candidate_by_alpha"]
+        self.assertEqual(ph["hyperparameters"], min(rows, key=lambda r: float(r["mae_overall"]))["hyperparameters"])
+        self.assertEqual(ph["fit"]["cutoff_last_outcome_day"], self.m.record["training"]["cutoff_last_outcome_day"])
+        self.assertLess(ph["fit"]["origins"], ph["fit"]["frozen_model_origins"])
+        self.assertIn("not a clean holdout", ev.REPORT.read_text(encoding="utf-8"))
+
     def test_verdict_rule(self):
         self.assertEqual(ev._verdict(-5, [-9, -1]), "model better")
         self.assertEqual(ev._verdict(5, [1, 9]), "baseline better")

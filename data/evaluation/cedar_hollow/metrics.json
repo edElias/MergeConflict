@@ -1411,5 +1411,536 @@
         "contribution_minus_posted": "-205398.63"
       }
     ]
+  },
+  "post_hoc_sdly_candidate": {
+    "note": "Post hoc: added after the final evaluation of version 1.0.0 was seen; not a clean holdout. Selection used development origins only (SELECTION_RULE unchanged); these final-period scores were not used for any choice. In the versus blocks, 'model' means this candidate.",
+    "candidate": "ridge_calendar_tax_days_sdly",
+    "features": "calendar_tax_days_history",
+    "feature_names": [
+      "bd_mon_c0",
+      "bd_mon_c1",
+      "bd_tue_c0",
+      "bd_tue_c1",
+      "bd_wed_c0",
+      "bd_wed_c1",
+      "bd_thu_c0",
+      "bd_thu_c1",
+      "bd_fri_c0",
+      "bd_fri_c1",
+      "bd_dom_01_03",
+      "bd_dom_04_07",
+      "bd_dom_08_09",
+      "bd_dom_10_12",
+      "bd_dom_13_15",
+      "bd_dom_16_20",
+      "bd_dom_21_25",
+      "bd_dom_26_31",
+      "bd_month_01",
+      "bd_month_02",
+      "bd_month_03",
+      "bd_month_04",
+      "bd_month_05",
+      "bd_month_06",
+      "bd_month_07",
+      "bd_month_08",
+      "bd_month_09",
+      "bd_month_10",
+      "bd_month_11",
+      "bd_month_12",
+      "bd_first_of_month",
+      "bd_last_of_month",
+      "bd_month_01_dom_10_12",
+      "bd_month_02_dom_10_12",
+      "bd_month_03_dom_10_12",
+      "bd_month_04_dom_10_12",
+      "bd_month_05_dom_10_12",
+      "bd_month_06_dom_10_12",
+      "bd_month_07_dom_10_12",
+      "bd_month_08_dom_10_12",
+      "bd_month_09_dom_10_12",
+      "bd_month_10_dom_10_12",
+      "bd_month_11_dom_10_12",
+      "bd_month_12_dom_10_12",
+      "hist_same_days_last_year"
+    ],
+    "hyperparameters": {
+      "alpha": 1.0
+    },
+    "selected_on_development": false,
+    "development": {
+      "candidate_by_alpha": [
+        {
+          "name": "ridge_calendar_tax_days_sdly",
+          "kind": "candidate",
+          "algorithm": "ridge",
+          "features": "calendar_tax_days_history",
+          "hyperparameters": {
+            "alpha": 1.0
+          },
+          "training_origins": 337,
+          "training_origin_range": [
+            "2022-12-30",
+            "2023-12-01"
+          ],
+          "mae_by_group": [
+            "117651.76",
+            "118279.82",
+            "119161.35",
+            "120023.67",
+            "85974.23"
+          ],
+          "mae_overall": "112218.17",
+          "rmse_overall": "178190.09",
+          "mae_30_day_total": "256846.67"
+        },
+        {
+          "name": "ridge_calendar_tax_days_sdly",
+          "kind": "candidate",
+          "algorithm": "ridge",
+          "features": "calendar_tax_days_history",
+          "hyperparameters": {
+            "alpha": 10.0
+          },
+          "training_origins": 337,
+          "training_origin_range": [
+            "2022-12-30",
+            "2023-12-01"
+          ],
+          "mae_by_group": [
+            "119481.24",
+            "119876.04",
+            "120844.36",
+            "121614.22",
+            "91003.88"
+          ],
+          "mae_overall": "114563.95",
+          "rmse_overall": "178721.30",
+          "mae_30_day_total": "239992.62"
+        },
+        {
+          "name": "ridge_calendar_tax_days_sdly",
+          "kind": "candidate",
+          "algorithm": "ridge",
+          "features": "calendar_tax_days_history",
+          "hyperparameters": {
+            "alpha": 100.0
+          },
+          "training_origins": 337,
+          "training_origin_range": [
+            "2022-12-30",
+            "2023-12-01"
+          ],
+          "mae_by_group": [
+            "128039.97",
+            "128075.83",
+            "129379.52",
+            "129965.93",
+            "101361.81"
+          ],
+          "mae_overall": "123364.61",
+          "rmse_overall": "199638.25",
+          "mae_30_day_total": "225984.52"
+        }
+      ],
+      "selected": {
+        "name": "ridge_calendar_tax_days",
+        "kind": "candidate",
+        "algorithm": "ridge",
+        "features": "calendar_tax_days",
+        "hyperparameters": {
+          "alpha": 10.0
+        },
+        "training_origins": 700,
+        "training_origin_range": [
+          "2022-01-01",
+          "2023-12-01"
+        ],
+        "mae_by_group": [
+          "107561.54",
+          "109007.02",
+          "108125.71",
+          "109004.83",
+          "80645.18"
+        ],
+        "mae_overall": "102868.86",
+        "rmse_overall": "156909.53",
+        "mae_30_day_total": "264563.15"
+      }
+    },
+    "fit": {
+      "origins": 885,
+      "first_origin": "2022-12-30",
+      "last_origin": "2025-06-01",
+      "cutoff_last_outcome_day": "2025-07-01",
+      "frozen_model_origins": 1248
+    },
+    "interval_offsets_cents": {
+      "1": [
+        -17462525,
+        17662942
+      ],
+      "2": [
+        -17628803,
+        17662942
+      ],
+      "3": [
+        -17628803,
+        17662942
+      ],
+      "4": [
+        -17628803,
+        17662942
+      ],
+      "5_bd0": [
+        0,
+        0
+      ],
+      "5_bd1": [
+        -11981913,
+        12854517
+      ],
+      "5_bd2": [
+        -14140258,
+        15966463
+      ]
+    },
+    "methods": {
+      "mae_by_group": [
+        "128090.60",
+        "133439.08",
+        "139242.00",
+        "141858.92",
+        "91661.88"
+      ],
+      "mae_by_group_90pct": [
+        [
+          "83487.14",
+          "197736.93"
+        ],
+        [
+          "85246.42",
+          "203499.71"
+        ],
+        [
+          "86789.45",
+          "204483.13"
+        ],
+        [
+          "88463.30",
+          "205701.85"
+        ],
+        [
+          "69514.23",
+          "116794.52"
+        ]
+      ],
+      "mae_pooled": "126858.49",
+      "mae_pooled_90pct": [
+        "87536.30",
+        "174196.47"
+      ],
+      "bias_by_group": [
+        "-24549.08",
+        "-14101.75",
+        "-12105.26",
+        "-19349.13",
+        "-4901.86"
+      ],
+      "bias_pooled": "-15001.41",
+      "rmse_by_group": [
+        "211557.64",
+        "216391.86",
+        "221057.16",
+        "223074.90",
+        "168634.99"
+      ],
+      "rmse_pooled": "209116.48",
+      "mae_cumulative": [
+        "128090.60",
+        "182998.38",
+        "223517.67",
+        "251402.69",
+        "259327.36"
+      ],
+      "mae_cumulative_90pct": [
+        [
+          "83487.14",
+          "197736.93"
+        ],
+        [
+          "103842.68",
+          "303059.46"
+        ],
+        [
+          "122850.02",
+          "371534.43"
+        ],
+        [
+          "149036.15",
+          "417769.22"
+        ],
+        [
+          "146633.31",
+          "437828.76"
+        ]
+      ],
+      "bias_cumulative": [
+        "-24549.08",
+        "-38650.82",
+        "-50756.09",
+        "-70105.22",
+        "-75007.07"
+      ],
+      "mae_30_day_total": "259327.36"
+    },
+    "versus": {
+      "frozen_model": {
+        "mae_diff_by_group": [
+          "3739.35",
+          "8318.46",
+          "8760.71",
+          "8881.79",
+          "-6999.58"
+        ],
+        "mae_diff_by_group_90pct": [
+          [
+            "-13221.31",
+            "36070.50"
+          ],
+          [
+            "-12014.48",
+            "38332.76"
+          ],
+          [
+            "-11452.12",
+            "38396.50"
+          ],
+          [
+            "-10852.47",
+            "38131.12"
+          ],
+          [
+            "-13358.67",
+            "1708.21"
+          ]
+        ],
+        "verdict_by_group": [
+          "not distinguishable (baseline lower)",
+          "not distinguishable (baseline lower)",
+          "not distinguishable (baseline lower)",
+          "not distinguishable (baseline lower)",
+          "not distinguishable (model lower)"
+        ],
+        "skill_by_group": [
+          -0.03,
+          -0.066,
+          -0.067,
+          -0.067,
+          0.071
+        ],
+        "mae_diff_by_cumulative": [
+          "3739.35",
+          "18200.89",
+          "27729.78",
+          "27821.09",
+          "29834.48"
+        ],
+        "mae_diff_by_cumulative_90pct": [
+          [
+            "-13221.31",
+            "36070.50"
+          ],
+          [
+            "-5740.20",
+            "71396.88"
+          ],
+          [
+            "-11319.41",
+            "96388.39"
+          ],
+          [
+            "-11767.05",
+            "115755.78"
+          ],
+          [
+            "-7436.57",
+            "115182.75"
+          ]
+        ],
+        "verdict_by_cumulative": [
+          "not distinguishable (baseline lower)",
+          "not distinguishable (baseline lower)",
+          "not distinguishable (baseline lower)",
+          "not distinguishable (baseline lower)",
+          "not distinguishable (baseline lower)"
+        ],
+        "skill_by_cumulative": [
+          -0.03,
+          -0.11,
+          -0.142,
+          -0.124,
+          -0.13
+        ],
+        "mae_diff_pooled": "4540.15",
+        "mae_diff_pooled_90pct": [
+          "-10637.96",
+          "25326.10"
+        ],
+        "verdict_pooled": "not distinguishable (baseline lower)",
+        "skill_pooled": -0.037,
+        "mae_diff_30_day_total": "29834.48",
+        "verdict_30_day_total": "not distinguishable (baseline lower)",
+        "skill_30_day_total": -0.13,
+        "mae_diff_30_day_total_90pct": [
+          "-7436.57",
+          "115182.75"
+        ]
+      },
+      "same_days_last_year": {
+        "mae_diff_by_group": [
+          "30997.82",
+          "35744.42",
+          "43022.70",
+          "48886.69",
+          "19375.13"
+        ],
+        "mae_diff_by_group_90pct": [
+          [
+            "-8620.81",
+            "80466.67"
+          ],
+          [
+            "-6463.22",
+            "87605.54"
+          ],
+          [
+            "-5831.13",
+            "87424.18"
+          ],
+          [
+            "-2712.16",
+            "92288.89"
+          ],
+          [
+            "-3027.44",
+            "37768.64"
+          ]
+        ],
+        "verdict_by_group": [
+          "not distinguishable (baseline lower)",
+          "not distinguishable (baseline lower)",
+          "not distinguishable (baseline lower)",
+          "not distinguishable (baseline lower)",
+          "not distinguishable (baseline lower)"
+        ],
+        "skill_by_group": [
+          -0.319,
+          -0.366,
+          -0.447,
+          -0.526,
+          -0.268
+        ],
+        "mae_diff_by_cumulative": [
+          "30997.82",
+          "62305.00",
+          "62859.18",
+          "72531.52",
+          "74553.45"
+        ],
+        "mae_diff_by_cumulative_90pct": [
+          [
+            "-8620.81",
+            "80466.67"
+          ],
+          [
+            "-10435.56",
+            "157182.74"
+          ],
+          [
+            "-28575.21",
+            "187505.95"
+          ],
+          [
+            "-33495.11",
+            "217919.65"
+          ],
+          [
+            "-43948.46",
+            "235306.38"
+          ]
+        ],
+        "verdict_by_cumulative": [
+          "not distinguishable (baseline lower)",
+          "not distinguishable (baseline lower)",
+          "not distinguishable (baseline lower)",
+          "not distinguishable (baseline lower)",
+          "not distinguishable (baseline lower)"
+        ],
+        "skill_by_cumulative": [
+          -0.319,
+          -0.516,
+          -0.391,
+          -0.405,
+          -0.403
+        ],
+        "mae_diff_pooled": "35605.35",
+        "mae_diff_pooled_90pct": [
+          "2982.99",
+          "68143.80"
+        ],
+        "verdict_pooled": "baseline better",
+        "skill_pooled": -0.39,
+        "mae_diff_30_day_total": "74553.45",
+        "verdict_30_day_total": "not distinguishable (baseline lower)",
+        "skill_30_day_total": -0.403,
+        "mae_diff_30_day_total_90pct": [
+          "-43948.46",
+          "235306.38"
+        ]
+      }
+    },
+    "interval_coverage": {
+      "nominal": 0.8,
+      "by_group": [
+        0.844,
+        0.838,
+        0.825,
+        0.805,
+        0.825
+      ],
+      "overall": 0.827,
+      "overall_90pct": [
+        0.76,
+        0.886
+      ],
+      "below_lower": 0.084,
+      "above_upper": 0.088,
+      "by_month_of_group_start": {
+        "2025-07": {
+          "groups": 80,
+          "coverage": 0.9
+        },
+        "2025-08": {
+          "groups": 155,
+          "coverage": 0.89
+        },
+        "2025-09": {
+          "groups": 150,
+          "coverage": 0.907
+        },
+        "2025-10": {
+          "groups": 155,
+          "coverage": 0.8
+        },
+        "2025-11": {
+          "groups": 150,
+          "coverage": 0.72
+        },
+        "2025-12": {
+          "groups": 80,
+          "coverage": 0.738
+        }
+      }
+    }
   }
 }

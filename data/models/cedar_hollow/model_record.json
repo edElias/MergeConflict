@@ -137,6 +137,9 @@
       "independent_30_day_windows_approx": 17
     },
     "selection_rule": "Within each candidate, the hyperparameters with the lowest overall development MAE. Across candidates, the linear (ridge) candidate with the lowest overall development MAE, unless a non-linear candidate's MAE is more than 10% lower and the 90% block-bootstrap interval of the MAE difference is entirely below zero. The rule and the candidate ridge_calendar_tax_days were added after a first look at development results (the full month x day-of-month grid split payroll Fridays across cells and drifted as their dates moved); no data after 2025-07-01 was used.",
+    "post_hoc_candidates": {
+      "ridge_calendar_tax_days_sdly": "Added after the final evaluation of version 1.0.0 was seen (one pre-specified candidate: the selected features plus same days last year, same alpha grid); compared on development origins only under the unchanged SELECTION_RULE. Its final-period scores in the evaluation are post hoc, not a clean holdout."
+    },
     "results": [
       {
         "name": "same_days_last_year",
@@ -519,6 +522,78 @@
         "mae_overall": "108707.57",
         "rmse_overall": "178882.02",
         "mae_30_day_total": "202292.64"
+      },
+      {
+        "name": "ridge_calendar_tax_days_sdly",
+        "kind": "candidate",
+        "algorithm": "ridge",
+        "features": "calendar_tax_days_history",
+        "hyperparameters": {
+          "alpha": 1.0
+        },
+        "training_origins": 337,
+        "training_origin_range": [
+          "2022-12-30",
+          "2023-12-01"
+        ],
+        "mae_by_group": [
+          "117651.76",
+          "118279.82",
+          "119161.35",
+          "120023.67",
+          "85974.23"
+        ],
+        "mae_overall": "112218.17",
+        "rmse_overall": "178190.09",
+        "mae_30_day_total": "256846.67"
+      },
+      {
+        "name": "ridge_calendar_tax_days_sdly",
+        "kind": "candidate",
+        "algorithm": "ridge",
+        "features": "calendar_tax_days_history",
+        "hyperparameters": {
+          "alpha": 10.0
+        },
+        "training_origins": 337,
+        "training_origin_range": [
+          "2022-12-30",
+          "2023-12-01"
+        ],
+        "mae_by_group": [
+          "119481.24",
+          "119876.04",
+          "120844.36",
+          "121614.22",
+          "91003.88"
+        ],
+        "mae_overall": "114563.95",
+        "rmse_overall": "178721.30",
+        "mae_30_day_total": "239992.62"
+      },
+      {
+        "name": "ridge_calendar_tax_days_sdly",
+        "kind": "candidate",
+        "algorithm": "ridge",
+        "features": "calendar_tax_days_history",
+        "hyperparameters": {
+          "alpha": 100.0
+        },
+        "training_origins": 337,
+        "training_origin_range": [
+          "2022-12-30",
+          "2023-12-01"
+        ],
+        "mae_by_group": [
+          "128039.97",
+          "128075.83",
+          "129379.52",
+          "129965.93",
+          "101361.81"
+        ],
+        "mae_overall": "123364.61",
+        "rmse_overall": "199638.25",
+        "mae_30_day_total": "225984.52"
       }
     ],
     "heavier_candidate_check": null,

@@ -147,6 +147,7 @@ FEATURE_SETS = {
     "calendar_month_dom": CALENDAR + MONTH_DOM,
     "calendar_history": CALENDAR + HISTORY,
     "calendar_history_days": CALENDAR + HISTORY + ["calendar_days"],
+    "calendar_tax_days_history": CALENDAR + TAX_DAYS + ["hist_same_days_last_year"],
 }
 
 
@@ -195,6 +196,8 @@ CANDIDATES = [
      "grid": [{"alpha": a} for a in (1.0, 10.0, 100.0)]},
     {"name": "hgb_calendar_history", "algorithm": "hist_gradient_boosting", "features": "calendar_history_days",
      "grid": [{"learning_rate": 0.05, "max_iter": n, "max_depth": 3} for n in (200, 500)]},
+    {"name": "ridge_calendar_tax_days_sdly", "algorithm": "ridge", "features": "calendar_tax_days_history",
+     "grid": [{"alpha": a} for a in (1.0, 10.0, 100.0)]},
 ]
 REFERENCES = {  # non-ML: a feature used as the prediction
     "same_days_last_year": "hist_same_days_last_year",
@@ -207,6 +210,12 @@ SELECTION_RULE = ("Within each candidate, the hyperparameters with the lowest ov
                   "MAE difference is entirely below zero. The rule and the candidate ridge_calendar_tax_days were "
                   "added after a first look at development results (the full month x day-of-month grid split payroll "
                   "Fridays across cells and drifted as their dates moved); no data after 2025-07-01 was used.")
+POST_HOC_CANDIDATES = {
+    "ridge_calendar_tax_days_sdly": ("Added after the final evaluation of version 1.0.0 was seen (one pre-specified "
+                                     "candidate: the selected features plus same days last year, same alpha grid); "
+                                     "compared on development origins only under the unchanged SELECTION_RULE. Its "
+                                     "final-period scores in the evaluation are post hoc, not a clean holdout."),
+}
 
 
 def _examples(cache, origin_list, names, cutoff):
@@ -348,7 +357,8 @@ def _development(cache):
                    "total (sum of the five groups)."),
         "origins": {"first": str(dev[0]), "last": str(dev[-1]), "count": n_dev,
                     "independent_30_day_windows_approx": n_dev // prepare.HORIZON_DAYS},
-        "selection_rule": SELECTION_RULE, "results": results, "heavier_candidate_check": heavier,
+        "selection_rule": SELECTION_RULE, "post_hoc_candidates": POST_HOC_CANDIDATES,
+        "results": results, "heavier_candidate_check": heavier,
         "selected": {"name": row["name"], "algorithm": row["algorithm"], "features": row["features"],
                      "hyperparameters": row["hyperparameters"]},
         "selected_versus_references": versus,

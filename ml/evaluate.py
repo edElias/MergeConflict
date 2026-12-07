@@ -281,6 +281,57 @@ def _tax_window_diagnostic(p, m):
             "rows": rows}
 
 
+POST_HOC_CANDIDATE = "ridge_calendar_tax_days_sdly"
+
+
+def _post_hoc_candidate(p, m, origin_list, actual, err, first_days, samples):
+    """Post hoc (added after the final results of 1.0.0 were seen; not a clean holdout; changes nothing):
+    POST_HOC_CANDIDATE at its development-best alpha, refit on the frozen model's fit origins (those with
+    a full prior year) and scored on the final origins like the frozen model, with an 80% interval made
+    the same way (its out-of-sample development errors). The frozen model and its record are not changed."""
+    dev = m.record["development"]
+    rows = [r for r in dev["results"] if r["name"] == POST_HOC_CANDIDATE]
+    best = min(rows, key=lambda r: float(r["mae_overall"]))
+    names = model.FEATURE_SETS[best["features"]]
+    cache = model._cache(p, model.origins("fit"))
+    X, y, _, _ = model._examples(cache, model.origins("train"), names, model.TRAIN_CUTOFF)
+    Xd, yd, gd, _ = model._examples(cache, model.origins("development"), names, model.FIT_CUTOFF)
+    bd, _, _, _ = model._examples(cache, model.origins("development"), ["business_days"], model.FIT_CUTOFF)
+    pred_dev = model._fit("ridge", best["hyperparameters"], X, y).predict(Xd)
+    recomputed = model._metrics(pred_dev, yd, gd)
+    if any(recomputed[k] != best[k] for k in recomputed):
+        raise ValueError(f"{POST_HOC_CANDIDATE}: development metrics do not reproduce the model record")
+    offsets = model._interval_offsets(yd - pred_dev, np.array([model._cell(g, b) for g, b in zip(gd, bd[:, 0])]))
+    Xf, yf, _, used = model._examples(cache, model.origins("fit"), names, model.FIT_CUTOFF)
+    coef = model._fit("ridge", best["hyperparameters"], Xf, yf).coef_
+    n = len(origin_list)
+    pred, lower, upper = (np.zeros((n, 5), dtype=np.int64) for _ in range(3))
+    for i, origin in enumerate(origin_list):
+        for g, f in enumerate(model.features(p, origin)):
+            pred[i, g] = int(round(sum(c * f[k] for c, k in zip(coef, names)) * 100))
+            low, high = offsets[model._cell(g, f["business_days"])]
+            lower[i, g], upper[i, g] = pred[i, g] + low, pred[i, g] + high
+    err_c = actual - pred
+    selected = next(r for r in dev["results"] if r["name"] == dev["selected"]["name"]
+                    and r["hyperparameters"] == dev["selected"]["hyperparameters"])
+    return {
+        "note": ("Post hoc: added after the final evaluation of version 1.0.0 was seen; not a clean holdout. "
+                 "Selection used development origins only (SELECTION_RULE unchanged); these final-period "
+                 "scores were not used for any choice. In the versus blocks, 'model' means this candidate."),
+        "candidate": POST_HOC_CANDIDATE, "features": best["features"], "feature_names": names,
+        "hyperparameters": best["hyperparameters"],
+        "selected_on_development": dev["selected"]["name"] == POST_HOC_CANDIDATE,
+        "development": {"candidate_by_alpha": rows, "selected": selected},
+        "fit": {"origins": len(used), "first_origin": str(used[0]), "last_origin": str(used[-1]),
+                "cutoff_last_outcome_day": str(model.FIT_CUTOFF), "frozen_model_origins": m.record["training"]["origins"]},
+        "interval_offsets_cents": offsets,
+        "methods": _method_metrics(err_c, samples),
+        "versus": {"frozen_model": _versus(err_c, err["model"], samples),
+                   "same_days_last_year": _versus(err_c, err["same_days_last_year"], samples)},
+        "interval_coverage": _coverage(actual, lower, upper, first_days, samples),
+    }
+
+
 def _development_quoted(record):
     dev = record["development"]
     sel = dev["selected"]
@@ -350,6 +401,7 @@ def evaluate(p, m, origin_list=None):
         results["demo"] = _demo(p, m)
         results["development"] = _development_quoted(m.record)
         results["post_hoc_tax_window"] = _tax_window_diagnostic(p, m)
+        results["post_hoc_sdly_candidate"] = _post_hoc_candidate(p, m, origin_list, actual, err, first_days, samples)
     return results
 
 
@@ -466,6 +518,24 @@ def _tables(r):
         [[LABEL.get(k, f"ML model ({k}, alpha 10)")] + [_usd(v) for v in dev[k]["mae_by_group"]]
          + [_usd(dev[k]["mae_overall"]), _usd(dev[k]["rmse_overall"]), _usd(dev[k]["mae_30_day_total"])]
          for k in order])
+    ph = r["post_hoc_sdly_candidate"]
+    t["post_hoc_sdly_development"] = _table(
+        ["Method", "Alpha", "Training origins"] + GROUP_LABEL + ["Overall", "30-day total"],
+        [[name, f"{x['hyperparameters']['alpha']:g}", x["training_origins"]] + [_usd(v) for v in x["mae_by_group"]]
+         + [_usd(x["mae_overall"]), _usd(x["mae_30_day_total"])]
+         for name, x in [(f"{x['name']} (post hoc)", x) for x in ph["development"]["candidate_by_alpha"]]
+         + [(f"{ph['development']['selected']['name']} (selected, 1.0.0)", ph["development"]["selected"])]])
+    cand_cov = ph["interval_coverage"]
+    t["post_hoc_sdly_final"] = _table(
+        ["Method", "Pooled weekly MAE (90% CI)", "30-day total MAE (90% CI)", "Bias pooled", "80% interval coverage (90% CI)"],
+        [[name, f"{_usd(x['mae_pooled'])} ({ci(x['mae_pooled_90pct'])})",
+          f"{_usd(x['mae_30_day_total'])} ({ci(x['mae_cumulative_90pct'][4])})", _usd(x["bias_pooled"], True), c]
+         for name, x, c in (
+             (f"{ph['candidate']}, alpha {ph['hyperparameters']['alpha']:g} (post hoc)", ph["methods"],
+              f"{_pct(cand_cov['overall'])} ({_pct(cand_cov['overall_90pct'][0])} to {_pct(cand_cov['overall_90pct'][1])})"),
+             (f"ML model {r['model']['model_version']} (frozen)", meth["model"],
+              f"{_pct(cov['overall'])} ({_pct(cov['overall_90pct'][0])} to {_pct(cov['overall_90pct'][1])})"),
+             (LABEL["same_days_last_year"], meth["same_days_last_year"], "no interval"))])
     return t
 
 
@@ -553,6 +623,24 @@ def _values(r):
     v["tax_2025_12_excess"] = _usd(by_month["2025-12"]["contribution_minus_posted"], True)
     for k, x in cov["by_month_of_group_start"].items():
         v[f"cov_{k.replace('-', '_')}"] = _pct(x["coverage"])
+    ph = r["post_hoc_sdly_candidate"]
+    v.update({"ph_candidate": ph["candidate"], "ph_alpha": f"{ph['hyperparameters']['alpha']:g}",
+              "ph_selected": "was" if ph["selected_on_development"] else "was not",
+              "ph_train_origins": ph["development"]["candidate_by_alpha"][0]["training_origins"],
+              "ph_sel_train_origins": ph["development"]["selected"]["training_origins"],
+              "ph_fit_origins": ph["fit"]["origins"], "ph_fit_first": ph["fit"]["first_origin"],
+              "ph_frozen_fit_origins": ph["fit"]["frozen_model_origins"],
+              "ph_dev_overall": _usd(min(float(x["mae_overall"]) for x in ph["development"]["candidate_by_alpha"])),
+              "ph_sel_dev_overall": _usd(ph["development"]["selected"]["mae_overall"]),
+              "ph_pooled": _usd(ph["methods"]["mae_pooled"]), "ph_total": _usd(ph["methods"]["mae_30_day_total"]),
+              "ph_cov": _pct(ph["interval_coverage"]["overall"])})
+    for b, s in (("frozen_model", "model"), ("same_days_last_year", "sdly")):
+        x = ph["versus"][b]
+        v[f"ph_vs_{s}_pooled"] = (f"{_usd(x['mae_diff_pooled'], True)} (90% interval {_usd(x['mae_diff_pooled_90pct'][0], True)} "
+                                  f"to {_usd(x['mae_diff_pooled_90pct'][1], True)})")
+        v[f"ph_vs_{s}_total"] = (f"{_usd(x['mae_diff_30_day_total'], True)} (90% interval "
+                                 f"{_usd(x['mae_diff_30_day_total_90pct'][0], True)} to "
+                                 f"{_usd(x['mae_diff_30_day_total_90pct'][1], True)})")
     return v
 
 

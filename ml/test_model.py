@@ -67,6 +67,16 @@ class FrozenModelTest(unittest.TestCase):
         self.assertEqual(names, {c["name"] for c in model.CANDIDATES} | set(model.REFERENCES))
         self.assertIn("method", r["interval"])
 
+    def test_same_days_last_year_candidate_was_compared_on_development_only(self):
+        dev = self.m.record["development"]
+        rows = [r for r in dev["results"] if r["name"] == "ridge_calendar_tax_days_sdly"]
+        self.assertEqual(model.FEATURE_SETS[rows[0]["features"]],
+                         model.CALENDAR + model.TAX_DAYS + ["hist_same_days_last_year"])
+        self.assertEqual([r["hyperparameters"]["alpha"] for r in rows], [1.0, 10.0, 100.0])
+        self.assertEqual({r["training_origins"] for r in rows}, {337})  # needs a full prior year
+        self.assertIn("ridge_calendar_tax_days_sdly", dev["post_hoc_candidates"])
+        self.assertEqual(dev["selected"]["name"], "ridge_calendar_tax_days")
+
     def test_training_is_reproducible(self):
         with tempfile.TemporaryDirectory() as tmp:
             model.train(self.p, tmp)
