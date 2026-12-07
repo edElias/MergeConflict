@@ -26,6 +26,7 @@ $created = $createdId ? (array_column($transactions, null, 'id')[$createdId] ?? 
 $displayName = $_SESSION['display_name'];
 $pageTitle = 'Transactions';
 $activePage = 'transactions';
+$liveRefresh = true; // DASH-06: redraws itself when the data changes (live_refresh.js)
 
 require __DIR__ . '/includes/header.php';
 require __DIR__ . '/includes/nav.php';

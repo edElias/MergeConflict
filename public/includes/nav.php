@@ -59,5 +59,12 @@ $navItems = [
       </ul>
     </div>
   </aside>
-  <main class="app-main p-4">
+  <?php
+  // DASH-06 (MER-73): Every signed-in page carries the data version it was drawn with. Pages that
+  // set $liveRefresh = true (those that only show data) redraw this <main> when it changes;
+  // other pages only announce their version to the open tabs (live_refresh.js).
+  require_once __DIR__ . '/db.php';
+  require_once __DIR__ . '/data_version.php';
+  ?>
+  <main class="app-main p-4" data-version="<?= htmlspecialchars(data_version($pdo)) ?>"<?= !empty($liveRefresh) ? ' data-live-refresh' : '' ?>>
 <script src="assets/js/idle.js"></script>

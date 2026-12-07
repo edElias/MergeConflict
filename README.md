@@ -3,7 +3,7 @@ A local web-based public treasury dashboard for tracking funds, commitments, tra
 
 ## Running locally
 
-Requires PHP 8.x. From the repository root:
+Requires PHP 8.1 or newer. From the repository root:
 
 ```
 php -S localhost:8000 -t public
@@ -34,7 +34,7 @@ public/              Web root served by PHP
 
 ## Authentication database setup
 
-Requires PHP 8.x with PDO SQLite enabled.
+Requires PHP 8.1 or newer with PDO SQLite enabled.
 From the repository root, initialize the database before starting the app:
 
 ```powershell

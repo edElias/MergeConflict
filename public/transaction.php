@@ -6,6 +6,7 @@ require __DIR__ . '/includes/auth.php';
 // "Back to transactions" keeps the history's filters, which are passed along in the URL.
 $displayName = $_SESSION['display_name'];
 $activePage = 'transactions';
+$liveRefresh = true; // DASH-06: redraws itself when the data changes (live_refresh.js)
 
 require_once __DIR__ . '/includes/db.php';
 require_once __DIR__ . '/includes/format.php';

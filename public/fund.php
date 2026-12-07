@@ -4,6 +4,7 @@ require __DIR__ . '/includes/auth.php';
 // MER-34 (FUND-01): Expected inflows/outflows and the fund's supporting records.
 $displayName = $_SESSION['display_name'];
 $activePage = 'funds';
+$liveRefresh = true; // DASH-06: redraws itself when the data changes (live_refresh.js)
 
 require_once __DIR__ . '/includes/db.php';
 require_once __DIR__ . '/includes/fund_summary_data.php';
