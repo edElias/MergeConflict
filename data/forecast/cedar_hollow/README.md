@@ -7,7 +7,7 @@
 `combined_forecast.json` is the saved forecast run the app reads: organization cash at the end of
 October 31, 2025, plus the known planning records and the ML estimate for November 1 to 30, 2025,
 as five weekly ending balances. MER-66 shows it in the app; MER-79 (low projected balance alerts)
-reads it too. The file follows **contract v1.0** (`civicfunds.combined_forecast`), owned by the
+reads it too. The file follows **contract v1.1** (`civicfunds.combined_forecast`), owned by the
 orchestrator; neither side changes it without agreement.
 
 | | |
@@ -23,7 +23,7 @@ orchestrator; neither side changes it without agreement.
 ```
 .venv/bin/python ml/combine.py                        # write combined_forecast.json for 2025-10-31
 .venv/bin/python ml/combine.py 2025-08-15 out.json    # another origin; needs an output path
-.venv/bin/python ml/combine.py check [FILE]           # validate a file against contract v1.0 (exit 1 if not)
+.venv/bin/python ml/combine.py check [FILE]           # validate a file against contract v1.1 (exit 1 if not)
 .venv/bin/python ml/combine.py backtest               # the overdue-rule evidence below
 .venv/bin/python ml/test_combine.py                   # or: .venv/bin/python -m unittest discover -s ml -p 'test_*.py'
 ```
@@ -57,6 +57,14 @@ t+22..t+28 and the partial t+29..t+30 (`prepare.horizon_groups`):
    - `ending_balance_with_ml` = `ending_balance_known_only` + Σ ML estimates to that week.
 
    Keeping both lets the app show what is known separately from what is estimated.
+5. **80% range of the ending balance with ML** (contract 1.1): `ending_balance_with_ml` + the
+   10th and 90th percentiles of the frozen model's out-of-sample development errors of the
+   *cumulative* residual through that week (actual minus predicted, summed over weeks 1 to n), the
+   same method as the weekly interval applied to running sums. The offsets are written by
+   `model.py train` to `data/models/cedar_hollow/cumulative_interval.json` (`model.json` is
+   unchanged) and come to the combination through `model.predict` (`cumulative_lower`,
+   `cumulative_upper`). **Known items carry no uncertainty in this range**: it covers the ML
+   residual only, not late, early or changed settlements of scheduled items, nor overdue items.
 
 All arithmetic is in integer cents; the file holds dollars as decimal strings.
 
@@ -135,7 +143,7 @@ error, dollars:
   movement with nothing counted twice. The combination is also unchanged when everything dated
   or known after the origin is deleted from a copy of the dataset.
 
-## File format (contract v1.0)
+## File format (contract v1.1)
 
 One JSON object, UTF-8, LF line endings, 2-space indent, keys in exactly this order. Every key is
 required and always has the type shown; there are no other keys.
@@ -150,7 +158,7 @@ required and always has the type shown; there are no other keys.
 
 | Key | Type | Meaning |
 |---|---|---|
-| `schema_version` | string | `"1.0"` |
+| `schema_version` | string | `"1.1"` (1.0 had no ending balance range) |
 | `document` | string | `"civicfunds.combined_forecast"` |
 | `scenario` | string | `"cedar-hollow-demo"` for the saved demo forecast |
 | `simulated` | boolean | `true`: built on simulated history |
@@ -169,7 +177,8 @@ required and always has the type shown; there are no other keys.
 
 `weeks[]`: `week` (1 to 5), `first_day`, `last_day`, `days` (7, 7, 7, 7, 2), `known_inflows`,
 `known_outflows`, `ml_estimated_net`, `ml_estimated_net_lower`, `ml_estimated_net_upper`,
-`ending_balance_known_only`, `ending_balance_with_ml`.
+`ending_balance_known_only`, `ending_balance_with_ml`, `ending_balance_with_ml_lower`,
+`ending_balance_with_ml_upper`.
 
 `known_items[]`: `planning_id`, `kind` (`commitment` or `expected_inflow`), `fund_id` (the fund
 code, such as `CAP`; not the app's numeric fund id), `name`, `amount` (scheduled), `effective_date`,
@@ -178,25 +187,28 @@ code, such as `CAP`; not the app's numeric fund id), `name`, `amount` (scheduled
 `overdue_items[]`: the same keys without `week`.
 
 `totals`: `known_inflows`, `known_outflows`, `ml_estimated_net` (sums over the five weeks),
-`ending_balance_known_only`, `ending_balance_with_ml` (week 5's). There is deliberately no
-interval for the 30-day total (see the limitations).
+`ending_balance_known_only`, `ending_balance_with_ml`, `ending_balance_with_ml_lower`,
+`ending_balance_with_ml_upper` (week 5's). There is no interval for the summed ML estimate on its
+own; the 30-day range is the one on the ending balance (see the limitations).
 
 **The eight rules a valid file satisfies** (`combine.check_document` enforces them in integer
 cents, and the PHP reader enforces the same):
 
-1. `schema_version` is `"1.0"` and `document` is `"civicfunds.combined_forecast"`.
+1. `schema_version` is `"1.1"` and `document` is `"civicfunds.combined_forecast"`.
 2. `simulated` is a JSON boolean, `scenario` a non-empty string, `currency` `"USD"`.
 3. `horizon_days` is the integer 30 and `reference_date` a real calendar date.
 4. Exactly five weeks numbered 1 to 5; week 1 starts the day after `reference_date`, each week
    starts the day after the previous one ends, `days` is the inclusive count (7, 7, 7, 7, 2), and
    week 5 ends on `reference_date` + 30 days.
-5. In every week, lower ≤ `ml_estimated_net` ≤ upper.
+5. In every week, lower ≤ `ml_estimated_net` ≤ upper, and `ending_balance_with_ml_lower` ≤
+   `ending_balance_with_ml` ≤ `ending_balance_with_ml_upper`.
 6. Known items are commitments or expected inflows; planning ids are unique across both lists;
    each known item's effective date lies inside the week it names; each overdue item's effective
    date is on or before `reference_date`.
 7. In cents: each week's `known_inflows` and `known_outflows` are the sums of its expected-inflow
    and commitment items; the ending balances are the cumulative sums defined above; the totals
-   are the week sums and week 5's balances; overdue items are in no week or total.
+   are the week sums and week 5's balances (the range included); overdue items are in no week
+   or total.
 8. `model.artifact_sha256` is 64 lowercase hex characters and `model.interval_nominal_coverage`
    a decimal string.
 
@@ -205,13 +217,13 @@ cents, and the PHP reader enforces the same):
 Starting cash $21,260,160.02. One overdue commitment, CHS-PC-0190 (public works facility pay
 application 4, $497,619.05, due 2025-10-21), is listed and not included.
 
-| Week | Known inflows | Known outflows | ML estimate (80% interval) | Ending, known only | Ending, with ML |
+| Week | Known inflows | Known outflows | ML estimate (80% interval) | Ending, known only | Ending, with ML (80% range) |
 |---|---|---|---|---|---|
-| Nov 1 to 7 | 0.00 | 0.00 | −184,048.96 (−326,119.47 to −36,943.55) | 21,260,160.02 | 21,076,111.06 |
-| Nov 8 to 14 | 2,500,000.00 | 0.00 | +1,514,676.50 (+1,370,042.00 to +1,661,781.91) | 23,760,160.02 | 25,090,787.56 |
-| Nov 15 to 21 | 0.00 | 707,023.81 | +43,239.77 (−100,274.92 to +190,345.18) | 23,053,136.21 | 24,427,003.52 |
-| Nov 22 to 28 | 303,658.13 | 0.00 | +166,983.05 (+23,468.36 to +314,088.46) | 23,356,794.34 | 24,897,644.70 |
-| Nov 29 to 30 | 0.00 | 0.00 | 0.00 (a weekend) | 23,356,794.34 | 24,897,644.70 |
+| Nov 1 to 7 | 0.00 | 0.00 | −184,048.96 (−326,119.47 to −36,943.55) | 21,260,160.02 | 21,076,111.06 (20,934,040.55 to 21,223,216.47) |
+| Nov 8 to 14 | 2,500,000.00 | 0.00 | +1,514,676.50 (+1,370,042.00 to +1,661,781.91) | 23,760,160.02 | 25,090,787.56 (24,861,388.98 to 25,314,390.60) |
+| Nov 15 to 21 | 0.00 | 707,023.81 | +43,239.77 (−100,274.92 to +190,345.18) | 23,053,136.21 | 24,427,003.52 (24,111,042.10 to 24,723,969.33) |
+| Nov 22 to 28 | 303,658.13 | 0.00 | +166,983.05 (+23,468.36 to +314,088.46) | 23,356,794.34 | 24,897,644.70 (24,514,675.88 to 25,344,444.12) |
+| Nov 29 to 30 | 0.00 | 0.00 | 0.00 (a weekend) | 23,356,794.34 | 24,897,644.70 (24,513,000.25 to 25,380,918.90) |
 
 Known items: the 2025 bond draw 2 (+2,500,000.00, Nov 12); street resurfacing retainage
 (−37,500.00, Nov 17), trail connector pay application 6 (−47,500.00, Nov 20) and facility pay
@@ -227,9 +239,14 @@ Nov 28).
   years). The ending balance after 30 days (`ending_balance_with_ml` of week 5 and the totals)
   inherits that: don't read it as more accurate than a simple reference. No other predictor was
   swapped in; the question is with Deep.
-- **Intervals are per week only.** Each week's ML interval covers that week's residual movement.
-  They can't be added up, so there is no interval for a cumulative ending balance or for the
-  30-day total, and the known items carry no interval at all.
+- **The ending balance range covers the ML part only.** Weekly ML intervals can't be added up, so
+  the range uses the cumulative errors instead (above). Known items carry no uncertainty in it.
+  On the 154 final origins (2025-07-01 to 2025-12-01, measured after that period had been seen;
+  nothing adjusted) it held the actual ending cash 70.8% of the time at day 30 (nominal 80%), but
+  only 22% to 33% at weeks 1 to 3, where slipped and overdue items dominate
+  (`docs/ml_model_evaluation.md`). The ranges for weeks 1 to 3 should not be presented as
+  "likely". The ranges are not split by business days, so when days 29 and 30 are a weekend (as in
+  the demo) the week 5 range is slightly wider than week 4's although the balance is the same.
 - **Slipped or changed scheduled items are not modelled.** Known items count in full in the week
   of their effective date at their scheduled amount. In this dataset about 40% of scheduled
   payments settle 1 to 8 weeks late and amounts differ by several percent, so a single late bond

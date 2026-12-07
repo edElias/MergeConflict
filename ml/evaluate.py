@@ -13,7 +13,8 @@ origins, information (as_of(p, t) only) and targets (residual_net per horizon gr
 
 Metrics (pre-declared before scoring; see the report): MAE per group and pooled (primary), bias,
 RMSE, MAE of the cumulative movement at each group end (day 30 = the 30-day total), skill, and the
-model's 80% interval coverage. Uncertainty: moving-block bootstrap over origins (blocks of 30
+model's 80% interval coverage (and, added for forecast file 1.1, the coverage of the 80% range of
+the cumulative residual and of the projected ending balance at each group end). Uncertainty: moving-block bootstrap over origins (blocks of 30
 consecutive origins, 2,000 resamples, seed 69), 90% percentile intervals. Deterministic: rerunning
 writes the same files. Accuracy belongs in technical documentation, not on the dashboard.
 
@@ -39,6 +40,7 @@ import numpy as np
 import sklearn
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
+import combine  # noqa: E402
 import model  # noqa: E402
 import prepare  # noqa: E402
 
@@ -200,6 +202,35 @@ def _coverage(actual, lower, upper, first_days, samples):
         "by_month_of_group_start": {k: {"groups": len(v), "coverage": round(sum(v) / len(v), 3)}
                                     for k, v in sorted(months.items())},
     }
+
+
+def _cumulative_range_coverage(p, m, origin_list, actual, samples):
+    """Added for MER-65 (forecast file 1.1) after the final period was seen; measurement only, nothing was
+    adjusted. How often the 80% cumulative range held at each group end: for the cumulative residual (what
+    the offsets in cumulative_interval.json were calibrated on), and for the actual closing cash against the
+    combined forecast's ending_balance_with_ml range (which gives known items no uncertainty)."""
+    n = len(origin_list)
+    res_lo, res_hi, cash, cash_lo, cash_hi = (np.zeros((n, 5), dtype=np.int64) for _ in range(5))
+    for i, origin in enumerate(origin_list):
+        for g, w in enumerate(combine.combine(p, m, origin)["weeks"]):
+            res_lo[i, g] = w["ending_balance_with_ml_lower"] - w["ending_balance_known_only"]
+            res_hi[i, g] = w["ending_balance_with_ml_upper"] - w["ending_balance_known_only"]
+            cash_lo[i, g], cash_hi[i, g] = w["ending_balance_with_ml_lower"], w["ending_balance_with_ml_upper"]
+            cash[i, g] = p.daily[(w["last_day"] - p.coverage_start).days]["closing_cash"]
+
+    def held(value, lower, upper):
+        inside = (lower <= value) & (value <= upper)
+        return {"by_group_end": [round(float(v), 3) for v in inside.mean(axis=0)],
+                "by_group_end_90pct": [[round(v, 3) for v in _ci(inside[:, k].astype(float), samples)] for k in range(5)],
+                "below_lower": [round(float(v), 3) for v in (value < lower).mean(axis=0)],
+                "above_upper": [round(float(v), 3) for v in (value > upper).mean(axis=0)]}
+
+    return {"note": ("Added for forecast file 1.1 after the final period was seen; measurement only, the range was "
+                     "not adjusted."),
+            "nominal": m.cumulative["nominal_coverage"], "offsets_cents": m.cumulative["offsets_cents"],
+            "development_in_sample": m.cumulative["coverage_on_development_in_sample"]["by_group"],
+            "cumulative_residual": held(np.cumsum(actual, axis=1), res_lo, res_hi),
+            "ending_balance": held(cash, cash_lo, cash_hi)}
 
 
 def _closest(errors):
@@ -395,6 +426,7 @@ def evaluate(p, m, origin_list=None):
         "model_versus": {b: _versus(err["model"], err[b], samples) for b in BASELINES},
         "interval_coverage": _coverage(actual, lower, upper, first_days, samples),
         "business_days_in_group_5": {str(k): int((business[:, 4] == k).sum()) for k in (0, 1, 2)},
+        "cumulative_range_coverage": _cumulative_range_coverage(p, m, origin_list, actual, samples),
     }
     if origin_list == model.origins("final"):
         results["non_overlapping_origins"] = _non_overlapping(p, m, origin_list, actual, pred, lower, upper)
@@ -484,6 +516,17 @@ def _tables(r):
     t["coverage_by_month"] = _table(["Month of group start", "Groups", "Coverage"],
                                     [[k, v["groups"], _pct(v["coverage"])]
                                      for k, v in cov["by_month_of_group_start"].items()])
+    cr = r["cumulative_range_coverage"]
+    t["cumulative_range"] = _table(
+        ["80% range held", *[f"Day {d}" for d in GROUP_ENDS[:4]], "Day 30 (90% CI)", "Below lower, day 30",
+         "Above upper, day 30"],
+        [["Development, cumulative residual (in sample, by construction)"] + [_pct(v) for v in cr["development_in_sample"]]
+         + ["", ""]]
+        + [[label] + [_pct(v) for v in x["by_group_end"][:4]]
+           + [f"{_pct(x['by_group_end'][4])} ({_pct(x['by_group_end_90pct'][4][0])} to "
+              f"{_pct(x['by_group_end_90pct'][4][1])})", _pct(x["below_lower"][4]), _pct(x["above_upper"][4])]
+           for label, x in (("Final, cumulative residual", cr["cumulative_residual"]),
+                            ("Final, actual ending cash (the forecast file's range)", cr["ending_balance"]))])
     t["non_overlapping"] = _table(
         ["Origin", "Targets", "Actual 30-day"] + [f"{LABEL[k]}: group MAE / total error" for k in METHODS]
         + ["Model groups in interval", "Closest (groups)", "Closest (30-day total)"],
@@ -595,6 +638,13 @@ def _values(r):
     split = r["development"]["interval_coverage"]["coverage_split_halves"]
     v["dev_cov_split"] = (f"{_pct(split['first_half_calibrates_second']['overall'])} and "
                           f"{_pct(split['second_half_calibrates_first']['overall'])}")
+    cr = r["cumulative_range_coverage"]
+    cash, res = cr["ending_balance"], cr["cumulative_residual"]
+    v.update({"cr_cash_30": _pct(cash["by_group_end"][4]), "cr_cash_30_lo": _pct(cash["by_group_end_90pct"][4][0]),
+              "cr_cash_30_hi": _pct(cash["by_group_end_90pct"][4][1]), "cr_res_30": _pct(res["by_group_end"][4]),
+              "cr_res_30_lo": _pct(res["by_group_end_90pct"][4][0]), "cr_res_30_hi": _pct(res["by_group_end_90pct"][4][1]),
+              "cr_cash_min_weeks_1_3": _pct(min(cash["by_group_end"][:3])),
+              "cr_cash_max_weeks_1_3": _pct(max(cash["by_group_end"][:3]))})
     no = r["non_overlapping_origins"]
     v["no_model_closest_groups"] = sum(o["closest_on_groups"] == "model" for o in no)
     v["no_model_closest_total"] = sum(o["closest_on_30_day_total"] == "model" for o in no)

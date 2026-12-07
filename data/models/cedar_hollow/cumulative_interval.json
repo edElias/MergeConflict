@@ -1,0 +1,45 @@
+{
+  "model_id": "cedar-hollow-org-residual",
+  "model_version": "1.0.0",
+  "model_artifact_sha256": "f89c85fde42d1bfd7425a8cf6bfbc90b9afe7d60ef76934dcc4b0f3409f82b12",
+  "nominal_coverage": 0.8,
+  "quantiles": [
+    0.1,
+    0.9
+  ],
+  "method": "cumulative point (sum of the group points through group g) + empirical 10th/90th percentiles of the selected configuration's out-of-sample development errors of the cumulative residual through group g (fitted on training origins, scored on development origins; actual minus predicted, groups 1..g summed per origin), per group end; no information after 2025-07-01",
+  "cells": "group end g = days t+1 through the last day of group g (7, 14, 21, 28, 30); not split by business days",
+  "development_origins": 518,
+  "offsets_cents": {
+    "1": [
+      -14207051,
+      14710541
+    ],
+    "2": [
+      -22939858,
+      22360304
+    ],
+    "3": [
+      -31596142,
+      29696581
+    ],
+    "4": [
+      -38296882,
+      44679942
+    ],
+    "5": [
+      -38464445,
+      48327420
+    ]
+  },
+  "coverage_on_development_in_sample": {
+    "by_group": [
+      0.799,
+      0.799,
+      0.801,
+      0.803,
+      0.799
+    ],
+    "overall": 0.8
+  }
+}

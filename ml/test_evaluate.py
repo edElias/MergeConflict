@@ -118,6 +118,27 @@ class EvaluationTest(unittest.TestCase):
         inside = sum(int(r["inside_interval"]) for r in rows) / len(rows)
         self.assertAlmostEqual(inside, self.results["interval_coverage"]["overall"], delta=0.0005)
 
+    def test_cumulative_range_coverage_agrees_with_the_csv(self):
+        # Independent arithmetic from the per-origin CSV and the offsets file: running sums per origin.
+        with open(ev.EVAL_DIR / ev.PER_ORIGIN_FILE, newline="", encoding="utf-8") as f:
+            rows = list(csv.DictReader(f))
+        offsets = json.loads((model.MODEL_DIR / model.CUMULATIVE).read_text(encoding="utf-8"))["offsets_cents"]
+        inside, running = {g: [] for g in range(1, 6)}, {}
+        for r in rows:
+            err = running.get(r["origin"], 0) + (Decimal(r["actual"]) - Decimal(r["model"])) * 100
+            running[r["origin"]] = err
+            low, high = offsets[r["group"]]
+            inside[int(r["group"])].append(low <= err <= high)
+        cr = self.results["cumulative_range_coverage"]
+        for g in range(1, 6):
+            self.assertAlmostEqual(sum(inside[g]) / 154, cr["cumulative_residual"]["by_group_end"][g - 1], delta=0.0005)
+        self.assertIn("measurement only", cr["note"])
+        self.assertEqual(cr["development_in_sample"], self.m.cumulative["coverage_on_development_in_sample"]["by_group"])
+        for block in ("cumulative_residual", "ending_balance"):
+            for g in range(5):
+                x = cr[block]
+                self.assertAlmostEqual(x["by_group_end"][g] + x["below_lower"][g] + x["above_upper"][g], 1, delta=0.0015)
+
     def test_demo_and_non_overlapping_origins(self):
         demo = self.results["demo"]
         self.assertTrue(demo["forecast_file_matches_frozen_model"])

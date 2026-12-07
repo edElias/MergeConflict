@@ -1,7 +1,7 @@
 <?php
 // MER-66: Read the saved Python forecast run (ADR-004; OD-07: a versioned JSON file).
 // The Python combination (MER-65) writes data/forecast/cedar_hollow/combined_forecast.json
-// to contract v1.0 (docs/forecast_interface.md). PHP only reads and validates it: it never
+// to contract v1.1 (docs/forecast_interface.md). PHP only reads and validates it: it never
 // trains or runs the model, never writes the file or the database, and does not combine the
 // run with the app's own cash or planning records.
 //
@@ -14,7 +14,7 @@
 // the ML forecast is organization-wide only.
 
 const FORECAST_RUN_FILE = 'data/forecast/cedar_hollow/combined_forecast.json';
-const FORECAST_SCHEMA_VERSION = '1.0';
+const FORECAST_SCHEMA_VERSION = '1.1';
 const FORECAST_DOCUMENT = 'civicfunds.combined_forecast';
 const FORECAST_HORIZON_DAYS = 30;
 const FORECAST_WEEK_DAYS = [7, 7, 7, 7, 2];
@@ -36,6 +36,7 @@ const FORECAST_FIELDS = [
         'known_inflows' => 'money', 'known_outflows' => 'money', 'ml_estimated_net' => 'money',
         'ml_estimated_net_lower' => 'money', 'ml_estimated_net_upper' => 'money',
         'ending_balance_known_only' => 'money', 'ending_balance_with_ml' => 'money',
+        'ending_balance_with_ml_lower' => 'money', 'ending_balance_with_ml_upper' => 'money',
     ],
     'known_item' => [
         'planning_id' => 'string', 'kind' => 'string', 'fund_id' => 'string', 'name' => 'string',
@@ -48,6 +49,7 @@ const FORECAST_FIELDS = [
     'totals' => [
         'known_inflows' => 'money', 'known_outflows' => 'money', 'ml_estimated_net' => 'money',
         'ending_balance_known_only' => 'money', 'ending_balance_with_ml' => 'money',
+        'ending_balance_with_ml_lower' => 'money', 'ending_balance_with_ml_upper' => 'money',
     ],
 ];
 
@@ -203,7 +205,7 @@ function forecast_rule(int $rule, string $message): ForecastRunInvalid
     return new ForecastRunInvalid('rule_violation', "$message (contract rule $rule).", $rule);
 }
 
-// Checks a decoded file against contract v1.0 and returns the run, or throws ForecastRunInvalid.
+// Checks a decoded file against contract v1.1 and returns the run, or throws ForecastRunInvalid.
 function forecast_validate(object $doc): array
 {
     // Rule 1 first, so a file of another version is reported as such rather than as missing fields.
@@ -216,7 +218,7 @@ function forecast_validate(object $doc): array
     }
     $extra = array_diff(array_keys(get_object_vars($doc)), array_keys(FORECAST_FIELDS['run']));
     if ($extra !== []) {
-        throw new ForecastRunInvalid('unexpected_field', 'the forecast file has fields that version 1.0 does not define: ' . implode(', ', $extra) . '.');
+        throw new ForecastRunInvalid('unexpected_field', 'the forecast file has fields that version 1.1 does not define: ' . implode(', ', $extra) . '.');
     }
 
     $run = forecast_fields($doc, 'run', '');
@@ -271,6 +273,9 @@ function forecast_validate(object $doc): array
         $nextDay = forecast_add_days($w['last_day'], 1);
         if (!($w['ml_estimated_net_lower_cents'] <= $w['ml_estimated_net_cents'] && $w['ml_estimated_net_cents'] <= $w['ml_estimated_net_upper_cents'])) {
             throw forecast_rule(5, "week $n ML estimate {$w['ml_estimated_net']} is not between its lower bound {$w['ml_estimated_net_lower']} and upper bound {$w['ml_estimated_net_upper']}");
+        }
+        if (!($w['ending_balance_with_ml_lower_cents'] <= $w['ending_balance_with_ml_cents'] && $w['ending_balance_with_ml_cents'] <= $w['ending_balance_with_ml_upper_cents'])) {
+            throw forecast_rule(5, "week $n ending balance with ML {$w['ending_balance_with_ml']} is not between its lower bound {$w['ending_balance_with_ml_lower']} and upper bound {$w['ending_balance_with_ml_upper']}");
         }
     }
     $lastDay = forecast_add_days($run['reference_date'], FORECAST_HORIZON_DAYS);
@@ -338,6 +343,8 @@ function forecast_validate(object $doc): array
     }
     $sums['ending_balance_known_only'] = $weeks[4]['ending_balance_known_only_cents'];
     $sums['ending_balance_with_ml'] = $weeks[4]['ending_balance_with_ml_cents'];
+    $sums['ending_balance_with_ml_lower'] = $weeks[4]['ending_balance_with_ml_lower_cents'];
+    $sums['ending_balance_with_ml_upper'] = $weeks[4]['ending_balance_with_ml_upper_cents'];
     foreach ($sums as $key => $cents) {
         if ($run['totals'][$key . '_cents'] !== $cents) {
             throw forecast_rule(7, "totals.$key is {$run['totals'][$key]} but the five weeks give " . forecast_money($cents));

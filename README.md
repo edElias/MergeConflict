@@ -298,7 +298,7 @@ expected inflows still open then (Planned or Expected; each counted once, in the
 effective date), and the ML estimate, into five weekly ending balances over 30 days: one known
 only, one with the ML estimate. Overdue open records are listed but not added. It only reads
 data. `data/forecast/cedar_hollow/combined_forecast.json` is the saved forecast from
-2025-10-31 that the app reads (contract v1.0); its README documents the rules, the file format,
+2025-10-31 that the app reads (contract v1.1); its README documents the rules, the file format,
 the evidence on overdue records, and the limitations. The data is simulated.
 
 ```powershell

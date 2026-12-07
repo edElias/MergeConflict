@@ -73,6 +73,29 @@ class CombinedForecastTest(unittest.TestCase):
         self.assertEqual(weeks[-1]["ending_balance_known_only"], 2126016002 + 250000000 - 70702381 + 30365813)
         self.assertEqual(weeks[-1]["ending_balance_with_ml"],
                          weeks[-1]["ending_balance_known_only"] + sum(w["ml_estimated_net"] for w in weeks))
+        self.assertEqual([(w["ending_balance_with_ml_lower"], w["ending_balance_with_ml_upper"]) for w in weeks],
+                         [(2093404055, 2122321647), (2486138898, 2531439060), (2411104210, 2472396933),
+                          (2451467588, 2534444412), (2451300025, 2538091890)])
+
+    def test_ending_balance_range_is_the_cumulative_interval_around_it(self):
+        offsets = self.m.cumulative["offsets_cents"]
+        for origin in ORIGINS:
+            weeks = combine.combine(self.p, self.m, origin)["weeks"]
+            for w in weeks:
+                low, high = offsets[str(w["week"])]
+                self.assertEqual((w["ending_balance_with_ml_lower"], w["ending_balance_with_ml_upper"]),
+                                 (w["ending_balance_with_ml"] + low, w["ending_balance_with_ml"] + high), origin)
+                self.assertLessEqual(w["ending_balance_with_ml_lower"], w["ending_balance_with_ml"])
+                self.assertLessEqual(w["ending_balance_with_ml"], w["ending_balance_with_ml_upper"])
+        doc = combine.forecast_document(self.m, self.p, prep.DEMO_ORIGIN, "2026-01-01T00:00:00Z")
+        self.assertEqual(doc["schema_version"], "1.1")
+        self.assertEqual(list(doc["weeks"][0])[-3:], ["ending_balance_with_ml", "ending_balance_with_ml_lower",
+                                                     "ending_balance_with_ml_upper"])
+        self.assertEqual(list(doc["totals"])[-3:], list(doc["weeks"][0])[-3:])
+        for k in ("ending_balance_with_ml_lower", "ending_balance_with_ml_upper"):
+            self.assertEqual(doc["totals"][k], doc["weeks"][4][k])
+        self.assertEqual((doc["totals"]["ending_balance_with_ml_lower"], doc["totals"]["ending_balance_with_ml_upper"]),
+                         ("24513000.25", "25380918.90"))
 
     def test_rerunning_reproduces_identical_content(self):
         a = combine.forecast_document(self.m, self.p, prep.DEMO_ORIGIN, "2026-01-01T00:00:00Z")
@@ -232,7 +255,7 @@ class CombinedForecastTest(unittest.TestCase):
         cases = {
             "extra top-level key": lambda d: d.update(per_fund={}),
             "missing key": lambda d: d.pop("totals"),
-            "rule 1 schema_version": put(["schema_version"], "1.1"),
+            "rule 1 schema_version": put(["schema_version"], "1.0"),
             "rule 1 document": put(["document"], "civicfunds.forecast"),
             "rule 2 simulated as string": put(["simulated"], "true"),
             "rule 2 empty scenario": put(["scenario"], ""),
@@ -244,6 +267,10 @@ class CombinedForecastTest(unittest.TestCase):
             "rule 4 gap between weeks": put(["weeks", 2, "first_day"], "2025-11-16"),
             "rule 4 days": put(["weeks", 4, "days"], 3),
             "rule 5 interval": put(["weeks", 0, "ml_estimated_net_lower"], "-36943.54"),
+            "rule 5 range lower": put(["weeks", 1, "ending_balance_with_ml_lower"], "25090787.57"),
+            "rule 5 range upper": put(["weeks", 4, "ending_balance_with_ml_upper"], "24897644.69"),
+            "missing range key": lambda d: d["weeks"][2].pop("ending_balance_with_ml_upper"),
+            "missing total range key": lambda d: d["totals"].pop("ending_balance_with_ml_lower"),
             "rule 6 kind": put(["known_items", 0, "kind"], "draft"),
             "rule 6 duplicate id": put(["overdue_items", 0, "planning_id"], "CHS-PI-0180"),
             "rule 6 wrong week": put(["known_items", 0, "week"], 3),
@@ -257,6 +284,8 @@ class CombinedForecastTest(unittest.TestCase):
             "rule 7 starting cash": add_cent(["starting_cash"]),
             "rule 7 totals": add_cent(["totals", "ml_estimated_net"]),
             "rule 7 total ending": add_cent(["totals", "ending_balance_with_ml"]),
+            "rule 7 total range lower": add_cent(["totals", "ending_balance_with_ml_lower"]),
+            "rule 7 total range upper": add_cent(["totals", "ending_balance_with_ml_upper"]),
             "rule 7 overdue counted": lambda d: d["totals"].update(
                 known_outflows=combine._money(cents(d["totals"]["known_outflows"]) + 49761905)),
             "rule 8 sha": put(["model", "artifact_sha256"], "F" * 64),

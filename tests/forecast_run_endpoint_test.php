@@ -79,6 +79,10 @@ try {
     check($payload === $expected, 'The body is the reader\'s result (' . ($expected['available'] ? 'available run' : $expected['reason']) . ')');
     if ($expected['available']) {
         check($status === 200 && $payload['run']['starting_cash_cents'] === $expected['run']['starting_cash_cents'], 'A valid run is returned with 200');
+        check(is_int($payload['run']['totals']['ending_balance_with_ml_lower_cents'] ?? null)
+            && is_int($payload['run']['totals']['ending_balance_with_ml_upper_cents'] ?? null)
+            && is_string($payload['run']['weeks'][4]['ending_balance_with_ml_lower'] ?? null),
+            'The ending balance range is in the response (strings and cents)');
     } else {
         check($status === 503 && $payload['run'] === null && $payload['state'] === 'unavailable'
             && is_string($payload['reason']) && str_starts_with($payload['message'], 'Forecast unavailable: '),

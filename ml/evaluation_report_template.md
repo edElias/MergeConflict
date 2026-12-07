@@ -192,6 +192,30 @@ the property tax months. {{g5_bd0}} of the {{n_origins}} final group-5 windows (
 business day; the model predicts exactly zero with interval [0, 0] there and they count as covered,
 as on development.
 
+### The 80% range of the projected ending balance (added for forecast file 1.1)
+
+*Added after the final results were seen, when the saved forecast gained a range for its ending
+balance (MER-65, forecast file 1.1). Measurement only: the range was fixed from development errors
+and nothing was adjusted because of these numbers. The figures above are unchanged.*
+
+The range is the projected ending balance with ML plus the 10th and 90th percentiles of the
+model's out-of-sample development errors of the **cumulative** residual at each group end
+(`data/models/cedar_hollow/cumulative_interval.json`), the same method as the weekly interval
+applied to running sums. Known planning items carry no uncertainty in it. How often it held on
+the {{n_origins}} final origins:
+
+{{table:cumulative_range}}
+
+- **Day 30 (the figure for the Forecast page):** the range held the actual ending cash
+  **{{cr_cash_30}}** of the time (90% interval {{cr_cash_30_lo}} to {{cr_cash_30_hi}}), against a
+  nominal 80%. For the cumulative residual alone it held {{cr_res_30}} ({{cr_res_30_lo}} to
+  {{cr_res_30_hi}}).
+- **Weeks 1 to 3: do not present the range as "likely".** It held the actual ending cash only
+  {{cr_cash_min_weeks_1_3}} to {{cr_cash_max_weeks_1_3}} of the time. Mostly not because of the ML
+  part (compare the residual row): known items that settle late, early or at another amount, and
+  overdue items left out, move the actual balance, and the range allows for none of it. Most of
+  them settle within the 30 days, so by days 28 and 30 coverage is higher, though still under 80%.
+
 ### The six non-overlapping origins (the raw picture)
 
 One forecast per month, made on the 1st; their 30-day windows don't overlap. "Group MAE" is the

@@ -39,14 +39,29 @@ class FrozenModelTest(unittest.TestCase):
         data = (model.MODEL_DIR / model.ARTIFACT).read_bytes()
         self.assertEqual(hashlib.sha256(data).hexdigest(), record["artifact"]["sha256"])
         with tempfile.TemporaryDirectory() as tmp:
-            for name in (model.ARTIFACT, model.RECORD):
+            for name in (model.ARTIFACT, model.RECORD, model.CUMULATIVE):
                 shutil.copy(model.MODEL_DIR / name, Path(tmp) / name)
+            model.load_model(tmp)
             changed = json.loads(data)
             changed["coefficients"][0] += 1.0
             (Path(tmp) / model.ARTIFACT).write_text(json.dumps(changed, indent=2) + "\n")
             with self.assertRaises(model.ModelError):
                 model.load_model(tmp)
             (Path(tmp) / model.ARTIFACT).unlink()
+            with self.assertRaises(model.ModelError):
+                model.load_model(tmp)
+
+    def test_cumulative_interval_must_belong_to_the_artifact(self):
+        self.assertEqual(self.m.cumulative["model_artifact_sha256"], self.m.record["artifact"]["sha256"])
+        self.assertEqual(sorted(self.m.cumulative["offsets_cents"]), ["1", "2", "3", "4", "5"])
+        with tempfile.TemporaryDirectory() as tmp:
+            for name in (model.ARTIFACT, model.RECORD, model.CUMULATIVE):
+                shutil.copy(model.MODEL_DIR / name, Path(tmp) / name)
+            other = dict(self.m.cumulative, model_artifact_sha256="0" * 64)
+            (Path(tmp) / model.CUMULATIVE).write_text(json.dumps(other, indent=2) + "\n")
+            with self.assertRaises(model.ModelError):
+                model.load_model(tmp)
+            (Path(tmp) / model.CUMULATIVE).unlink()
             with self.assertRaises(model.ModelError):
                 model.load_model(tmp)
 
@@ -80,7 +95,7 @@ class FrozenModelTest(unittest.TestCase):
     def test_training_is_reproducible(self):
         with tempfile.TemporaryDirectory() as tmp:
             model.train(self.p, tmp)
-            for name in (model.ARTIFACT, model.RECORD):
+            for name in (model.ARTIFACT, model.RECORD, model.CUMULATIVE):
                 self.assertEqual((Path(tmp) / name).read_bytes(), (model.MODEL_DIR / name).read_bytes(), name)
 
     def test_origin_periods_follow_the_chronology(self):
@@ -121,6 +136,13 @@ class FrozenModelTest(unittest.TestCase):
                     self.assertIsInstance(r[key], int)
                 self.assertLessEqual(r["lower"], r["point"])
                 self.assertLessEqual(r["point"], r["upper"])
+            cumulative = 0
+            for r in result:
+                cumulative += r["point"]
+                low, high = self.m.cumulative["offsets_cents"][str(r["group"])]
+                self.assertEqual((r["cumulative_lower"], r["cumulative_upper"]), (cumulative + low, cumulative + high))
+                self.assertLessEqual(r["cumulative_lower"], cumulative)
+                self.assertLessEqual(cumulative, r["cumulative_upper"])
 
     def test_nothing_posts_on_non_business_days(self):
         # Why a group with no business days gets prediction 0 and interval [0, 0].

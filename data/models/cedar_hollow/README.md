@@ -25,13 +25,13 @@ parameters and libraries for ML-02).
 ## Commands
 
 ```
-.venv/bin/python ml/model.py train      # compare candidates, select, refit once, write model.json + model_record.json
+.venv/bin/python ml/model.py train      # compare candidates, select, refit once, write model.json + model_record.json + cumulative_interval.json
 .venv/bin/python ml/model.py predict    # write ml_forecast_2025-10-31.json from the frozen model
 .venv/bin/python ml/test_model.py       # or: .venv/bin/python -m unittest discover -s ml -p 'test_*.py'
 ```
 
-- `train` is deterministic: rerunning it writes byte-identical `model.json` and
-  `model_record.json` (the test retrains into a temporary folder and compares). It takes a few
+- `train` is deterministic: rerunning it writes byte-identical `model.json`,
+  `model_record.json` and `cumulative_interval.json` (the test retrains into a temporary folder and compares). It takes a few
   seconds. It refuses to train if `prepare()` reports any invalid record or mismatch.
 - `predict` accepts another origin and output path: `predict 2025-08-15 out.json`. Only the
   `generated_at` field changes between runs.
@@ -44,10 +44,12 @@ parameters and libraries for ML-02).
 |---|---|
 | `model.json` | The frozen model: feature names, coefficients (dollars per unit of each feature), interval offsets (integer cents). 3 KB, plain JSON, no pickle |
 | `model_record.json` | Machine-readable record: model version, artifact SHA-256, algorithm and hyperparameters, feature list, training cutoff and origins, dataset version with the input file hashes and manifest hash, preparation version, library versions, seed, every development result, the selection rule, interval method and coverage |
+| `cumulative_interval.json` | Added for the combined forecast file 1.1 (MER-65): the 80% interval offsets (integer cents) for the cumulative residual through each group end (days 7, 14, 21, 28, 30), from the same out-of-sample development errors as the weekly interval, summed per origin; tied to `model.json` by its SHA-256. `model.json` and the record are unchanged by it |
 | `ml_forecast_2025-10-31.json` | The genuine ML forecast for November 1 to 30, 2025 from the end of October 31, 2025 |
 
 `load_model()` recomputes the SHA-256 of `model.json` and raises `ModelError` if it differs from
-the record, so a hand-edited or partially copied model fails loudly instead of predicting.
+the record, so a hand-edited or partially copied model fails loudly instead of predicting. It also
+raises `ModelError` if `cumulative_interval.json` is missing or names another artifact SHA-256.
 
 ## What it predicts
 

@@ -3,14 +3,16 @@
 
     .venv/bin/python ml/combine.py                        # demo origin -> data/forecast/cedar_hollow/combined_forecast.json
     .venv/bin/python ml/combine.py YYYY-MM-DD OUT.json    # another origin, written to OUT.json
-    .venv/bin/python ml/combine.py check [FILE]           # validate a forecast file against contract v1.0
+    .venv/bin/python ml/combine.py check [FILE]           # validate a forecast file against contract v1.1
     .venv/bin/python ml/combine.py backtest               # overdue-rule evidence on origins with outcomes <= 2025-07-01
 
 ADR-004: projected cash = posted cash at t + known inflows - known outflows + ML-estimated residual.
 For each of the five horizon groups ("weeks" in the file) t+1..t+7, t+8..t+14, t+15..t+21,
 t+22..t+28, t+29..t+30, the known part is the planning records open at t whose effective date
 falls in that week, at their scheduled amount, each counted once; the ML part is the frozen
-model's residual prediction, which by construction excludes every record known at t. See
+model's residual prediction, which by construction excludes every record known at t. The 80%
+range of the ending balance with ML adds the model's cumulative interval offsets (model.predict
+cumulative_lower/upper) to it; known items carry no uncertainty in that range. See
 data/forecast/cedar_hollow/README.md for the rules, the file format and the limitations.
 
 Public surface (MER-66 and MER-79 read the file; this module is the only writer):
@@ -19,9 +21,9 @@ Public surface (MER-66 and MER-79 read the file; this module is the only writer)
         origin, starting_cash, weeks, known_items, overdue_items. Money in integer cents.
         Read-only: uses prepare.as_of(p, origin) and model.predict(model, p, origin) only.
     forecast_document(model, p, origin, generated_at, scenario=None) -> dict
-        The contract v1.0 document (money as decimal strings with two places).
+        The contract v1.1 document (money as decimal strings with two places).
     check_document(doc) -> list of str
-        Every way `doc` breaks contract v1.0 (all eight rules, in integer cents); empty if valid.
+        Every way `doc` breaks contract v1.1 (all eight rules, in integer cents); empty if valid.
 
     Constants: SCHEMA_VERSION, DOCUMENT, FORECAST_DIR, FORECAST_FILE, ELIGIBLE.
 """
@@ -36,7 +38,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 import model as ml  # noqa: E402
 import prepare  # noqa: E402
 
-SCHEMA_VERSION = "1.0"
+SCHEMA_VERSION = "1.1"
 DOCUMENT = "civicfunds.combined_forecast"
 FORECAST_DIR = prepare.ROOT / "data" / "forecast" / "cedar_hollow"
 FORECAST_FILE = FORECAST_DIR / "combined_forecast.json"
@@ -89,7 +91,10 @@ def _combine(known, predictions):
         weeks.append({"week": n, "first_day": first, "last_day": last, "days": (last - first).days + 1,
                       "known_inflows": inflows, "known_outflows": outflows, "ml_estimated_net": pred["point"],
                       "ml_estimated_net_lower": pred["lower"], "ml_estimated_net_upper": pred["upper"],
-                      "ending_balance_known_only": known_cash, "ending_balance_with_ml": ml_cash})
+                      "ending_balance_known_only": known_cash, "ending_balance_with_ml": ml_cash,
+                      # ml_cash = known_cash + cumulative ML point, so the range is known_cash + cumulative range
+                      "ending_balance_with_ml_lower": known_cash + pred["cumulative_lower"],
+                      "ending_balance_with_ml_upper": known_cash + pred["cumulative_upper"]})
     return {"origin": origin, "starting_cash": known["posted_cash"], "weeks": weeks,
             "known_items": items, "overdue_items": overdue}
 
@@ -128,11 +133,13 @@ def forecast_document(model, p, origin, generated_at, scenario=None):
                    "known_outflows": _money(sum(w["known_outflows"] for w in weeks)),
                    "ml_estimated_net": _money(sum(w["ml_estimated_net"] for w in weeks)),
                    "ending_balance_known_only": _money(weeks[-1]["ending_balance_known_only"]),
-                   "ending_balance_with_ml": _money(weeks[-1]["ending_balance_with_ml"])},
+                   "ending_balance_with_ml": _money(weeks[-1]["ending_balance_with_ml"]),
+                   "ending_balance_with_ml_lower": _money(weeks[-1]["ending_balance_with_ml_lower"]),
+                   "ending_balance_with_ml_upper": _money(weeks[-1]["ending_balance_with_ml_upper"])},
     }
 
 
-# ---------------------------------------------------------------- contract v1.0 self-check
+# ---------------------------------------------------------------- contract v1.1 self-check
 
 TOP_KEYS = ["schema_version", "document", "scenario", "simulated", "reference_date", "timezone", "horizon_days",
             "generated_at", "currency", "dataset", "model", "starting_cash", "weeks", "known_items",
@@ -140,11 +147,12 @@ TOP_KEYS = ["schema_version", "document", "scenario", "simulated", "reference_da
 DATASET_KEYS = ["source_namespace", "version", "preparation_version"]
 MODEL_KEYS = ["id", "version", "artifact_sha256", "interval_nominal_coverage"]
 WEEK_KEYS = ["week", "first_day", "last_day", "days", "known_inflows", "known_outflows", "ml_estimated_net",
-             "ml_estimated_net_lower", "ml_estimated_net_upper", "ending_balance_known_only", "ending_balance_with_ml"]
+             "ml_estimated_net_lower", "ml_estimated_net_upper", "ending_balance_known_only", "ending_balance_with_ml",
+             "ending_balance_with_ml_lower", "ending_balance_with_ml_upper"]
 ITEM_KEYS = ["planning_id", "kind", "fund_id", "name", "amount", "effective_date", "week"]
 OVERDUE_KEYS = ITEM_KEYS[:-1]
 TOTAL_KEYS = ["known_inflows", "known_outflows", "ml_estimated_net", "ending_balance_known_only",
-              "ending_balance_with_ml"]
+              "ending_balance_with_ml", "ending_balance_with_ml_lower", "ending_balance_with_ml_upper"]
 MONEY = re.compile(r"-?[0-9]+\.[0-9]{2}")
 
 
@@ -246,6 +254,8 @@ def _check(doc):
     for w, c in zip(weeks, w_cents):
         if not c["ml_estimated_net_lower"] <= c["ml_estimated_net"] <= c["ml_estimated_net_upper"]:
             problems.append(f"rule 5: week {w['week']} ml_estimated_net must lie in its interval")
+        if not c["ending_balance_with_ml_lower"] <= c["ending_balance_with_ml"] <= c["ending_balance_with_ml_upper"]:
+            problems.append(f"rule 5: week {w['week']} ending_balance_with_ml must lie in its range")
     # Rule 6.
     ids = [r["planning_id"] for r in doc["known_items"] + doc["overdue_items"]]
     if not all(isinstance(i, str) and i for i in ids) or len(set(ids)) != len(ids):
@@ -288,7 +298,8 @@ def _check(doc):
     for k in ("known_inflows", "known_outflows", "ml_estimated_net"):
         if totals[k] != sum(c[k] for c in w_cents):
             problems.append(f"rule 7: totals.{k} must be the sum over the 5 weeks")
-    for k in ("ending_balance_known_only", "ending_balance_with_ml"):
+    for k in ("ending_balance_known_only", "ending_balance_with_ml", "ending_balance_with_ml_lower",
+              "ending_balance_with_ml_upper"):
         if totals[k] != w_cents[4][k]:
             problems.append(f"rule 7: totals.{k} must equal week 5's")
     return problems
@@ -360,7 +371,8 @@ def main(argv):
     for w in doc["weeks"]:
         print(f"{w['first_day']}..{w['last_day']}  in {w['known_inflows']:>12}  out {w['known_outflows']:>11}  "
               f"ML {w['ml_estimated_net']:>12} [{w['ml_estimated_net_lower']}, {w['ml_estimated_net_upper']}]  "
-              f"known-only {w['ending_balance_known_only']:>12}  with ML {w['ending_balance_with_ml']:>12}")
+              f"known-only {w['ending_balance_known_only']:>12}  with ML {w['ending_balance_with_ml']:>12} "
+              f"[{w['ending_balance_with_ml_lower']}, {w['ending_balance_with_ml_upper']}]")
     print(f"{len(doc['known_items'])} known items, {len(doc['overdue_items'])} overdue (not included). Wrote {out}")
     return 0
 

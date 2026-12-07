@@ -14,12 +14,16 @@ See data/models/cedar_hollow/README.md for the algorithm, protocol, results and 
 Public surface (MER-65, MER-66 and MER-69 import this module; the rest is private):
 
     load_model(folder=MODEL_DIR) -> Model
-        The frozen model and its record. Raises ModelError if the artifact's SHA-256 does not
-        match the record.
+        The frozen model, its record and its cumulative interval. Raises ModelError if the
+        artifact's SHA-256 does not match the record, or the cumulative interval file is missing
+        or was made for another artifact.
     predict(model, p, origin) -> list of 5 dict
-        Per group: group (1..5), first_day, last_day, days, point, lower, upper. Money is integer
-        cents, positive = organization cash increases. [lower, upper] is the central interval
-        with model.record["interval"]["nominal_coverage"] (0.80). Uses only as_of(p, origin).
+        Per group: group (1..5), first_day, last_day, days, point, lower, upper, cumulative_lower,
+        cumulative_upper. Money is integer cents, positive = organization cash increases.
+        [lower, upper] is the central interval with model.record["interval"]["nominal_coverage"]
+        (0.80) for the group; [cumulative_lower, cumulative_upper] is the same kind of interval for
+        the sum of the points of groups 1..group (cumulative_interval.json). Uses only
+        as_of(p, origin).
     origins(period) -> list of datetime.date
         Every calendar day (daily spacing) of a period: "train" (outcomes within 2022-2023),
         "development", "fit" (the frozen model's training origins) or "final".
@@ -58,6 +62,7 @@ MODEL_ID = "cedar-hollow-org-residual"
 MODEL_DIR = prepare.ROOT / "data" / "models" / "cedar_hollow"
 ARTIFACT = "model.json"
 RECORD = "model_record.json"
+CUMULATIVE = "cumulative_interval.json"  # MER-65 (forecast file 1.1); written by train, model.json unchanged
 SEED = 64
 NOMINAL_COVERAGE = 0.80
 QUANTILES = (0.10, 0.90)
@@ -334,6 +339,9 @@ def _development(cache):
             chosen = overall
     row, err = chosen
     offsets = _interval_offsets(err, cells)
+    ends = (g_dev + 1).astype(str)  # cumulative cell: the group end, groups 1..g summed per origin
+    cum_err = np.cumsum(err.reshape(n_dev, 5), axis=1).ravel()
+    cum_offsets = _interval_offsets(cum_err, ends)
     half = n_dev // 2  # honest coverage check: calibrate on one half of development, test on the other
     rows_a = np.arange(len(err)) < half * 5
     coverage_split = {
@@ -364,6 +372,8 @@ def _development(cache):
         "selected_versus_references": versus,
         "interval": {"offsets_cents": offsets, "coverage_on_development_in_sample": _coverage(err, g_dev, cells, offsets),
                      "coverage_split_halves": coverage_split},
+        "cumulative_interval": {"offsets_cents": cum_offsets,  # train() writes this to CUMULATIVE, not the record
+                                "coverage_on_development_in_sample": _coverage(cum_err, g_dev, ends, cum_offsets)},
     }
 
 
@@ -378,6 +388,7 @@ def train(p, out_dir=MODEL_DIR):
         raise ModelError("the prepared dataset does not conform; refusing to train")
     cache = _cache(p, origins("fit"))
     dev = _development(cache)
+    cumulative = dev.pop("cumulative_interval")
     sel = dev["selected"]
     if sel["algorithm"] != "ridge":
         raise ModelError("the artifact format stores linear models only")
@@ -425,6 +436,18 @@ def train(p, out_dir=MODEL_DIR):
         "development": dev,
     }
     (out_dir / RECORD).write_text(json.dumps(record, indent=2) + "\n", encoding="utf-8")
+    cumulative = {
+        "model_id": MODEL_ID, "model_version": MODEL_VERSION, "model_artifact_sha256": record["artifact"]["sha256"],
+        "nominal_coverage": NOMINAL_COVERAGE, "quantiles": list(QUANTILES),
+        "method": ("cumulative point (sum of the group points through group g) + empirical 10th/90th percentiles of "
+                   "the selected configuration's out-of-sample development errors of the cumulative residual through "
+                   "group g (fitted on training origins, scored on development origins; actual minus predicted, "
+                   "groups 1..g summed per origin), per group end; no information after 2025-07-01"),
+        "cells": "group end g = days t+1 through the last day of group g (7, 14, 21, 28, 30); not split by business days",
+        "development_origins": len(origins("development")),
+        **cumulative,
+    }
+    (out_dir / CUMULATIVE).write_text(json.dumps(cumulative, indent=2) + "\n", encoding="utf-8")
     return record
 
 
@@ -434,6 +457,7 @@ def train(p, out_dir=MODEL_DIR):
 class Model:
     record: dict
     artifact: dict
+    cumulative: dict
 
     @property
     def version(self):
@@ -445,6 +469,7 @@ def load_model(folder=MODEL_DIR):
     try:
         record = json.loads((folder / RECORD).read_text(encoding="utf-8"))
         data = (folder / record["artifact"]["file"]).read_bytes()
+        cumulative = json.loads((folder / CUMULATIVE).read_text(encoding="utf-8"))
     except (OSError, KeyError, ValueError) as e:
         raise ModelError(f"cannot read the model in {folder}: {e}") from e
     if hashlib.sha256(data).hexdigest() != record["artifact"]["sha256"]:
@@ -452,18 +477,24 @@ def load_model(folder=MODEL_DIR):
     artifact = json.loads(data)
     if artifact["model_version"] != record["model_version"]:
         raise ModelError("artifact and record model versions differ")
-    return Model(record=record, artifact=artifact)
+    if (cumulative.get("model_artifact_sha256"), cumulative.get("model_version")) != (
+            record["artifact"]["sha256"], record["model_version"]):
+        raise ModelError(f"{CUMULATIVE} was not made for this {record['artifact']['file']}")
+    return Model(record=record, artifact=artifact, cumulative=cumulative)
 
 
 def predict(model, p, origin):
     origin = _date(origin)
     a = model.artifact
-    result = []
+    result, cumulative = [], 0
     for g, ((first, last), f) in enumerate(zip(prepare.horizon_groups(origin), features(p, origin))):
         point = int(round(sum(c * f[n] for c, n in zip(a["coefficients"], a["feature_names"])) * 100))
         low, high = a["interval"]["offsets_cents"][_cell(g, f["business_days"])]
+        cumulative += point
+        cum_low, cum_high = model.cumulative["offsets_cents"][str(g + 1)]
         result.append({"group": g + 1, "first_day": first, "last_day": last, "days": (last - first).days + 1,
-                       "point": point, "lower": point + low, "upper": point + high})
+                       "point": point, "lower": point + low, "upper": point + high,
+                       "cumulative_lower": cumulative + cum_low, "cumulative_upper": cumulative + cum_high})
     return result
 
 

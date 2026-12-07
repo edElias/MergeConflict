@@ -258,6 +258,34 @@ the property tax months. 22 of the 154 final group-5 windows (t+29..30) had no
 business day; the model predicts exactly zero with interval [0, 0] there and they count as covered,
 as on development.
 
+### The 80% range of the projected ending balance (added for forecast file 1.1)
+
+*Added after the final results were seen, when the saved forecast gained a range for its ending
+balance (MER-65, forecast file 1.1). Measurement only: the range was fixed from development errors
+and nothing was adjusted because of these numbers. The figures above are unchanged.*
+
+The range is the projected ending balance with ML plus the 10th and 90th percentiles of the
+model's out-of-sample development errors of the **cumulative** residual at each group end
+(`data/models/cedar_hollow/cumulative_interval.json`), the same method as the weekly interval
+applied to running sums. Known planning items carry no uncertainty in it. How often it held on
+the 154 final origins:
+
+| 80% range held | Day 7 | Day 14 | Day 21 | Day 28 | Day 30 (90% CI) | Below lower, day 30 | Above upper, day 30 |
+|---|---|---|---|---|---|---|---|
+| Development, cumulative residual (in sample, by construction) | 79.9% | 79.9% | 80.1% | 80.3% | 79.9% |  |  |
+| Final, cumulative residual | 68.2% | 77.9% | 83.8% | 89.0% | 86.4% (66.9% to 100.0%) | 13.0% | 0.6% |
+| Final, actual ending cash (the forecast file's range) | 32.5% | 22.1% | 24.7% | 64.9% | 70.8% (58.4% to 90.3%) | 16.2% | 13.0% |
+
+- **Day 30 (the figure for the Forecast page):** the range held the actual ending cash
+  **70.8%** of the time (90% interval 58.4% to 90.3%), against a
+  nominal 80%. For the cumulative residual alone it held 86.4% (66.9% to
+  100.0%).
+- **Weeks 1 to 3: do not present the range as "likely".** It held the actual ending cash only
+  22.1% to 32.5% of the time. Mostly not because of the ML
+  part (compare the residual row): known items that settle late, early or at another amount, and
+  overdue items left out, move the actual balance, and the range allows for none of it. Most of
+  them settle within the 30 days, so by days 28 and 30 coverage is higher, though still under 80%.
+
 ### The six non-overlapping origins (the raw picture)
 
 One forecast per month, made on the 1st; their 30-day windows don't overlap. "Group MAE" is the

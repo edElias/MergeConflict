@@ -80,6 +80,10 @@ try {
     check(array_column($run['weeks'], 'ending_balance_known_only_cents') === [2126016002, 2376016002, 2305313621, 2335679434, 2335679434]
         && array_column($run['weeks'], 'ending_balance_with_ml_cents') === [2107611106, 2509078756, 2442700352, 2489764470, 2489764470],
         'Ending balances (known only, and with ML) in cents');
+    check(array_column($run['weeks'], 'ending_balance_with_ml_lower_cents') === [2093404055, 2486138898, 2411104210, 2451467588, 2451300025]
+        && array_column($run['weeks'], 'ending_balance_with_ml_upper_cents') === [2122321647, 2531439060, 2472396933, 2534444412, 2538091890]
+        && $run['weeks'][4]['ending_balance_with_ml_lower'] === '24513000.25' && $run['weeks'][4]['ending_balance_with_ml_upper'] === '25380918.90',
+        'The 80% range of the ending balance with ML, as strings and integer cents');
     check($run['weeks'][2]['known_outflows'] === '707023.81' && $run['weeks'][0]['ml_estimated_net'] === '-184048.96',
         'Money strings are kept exactly as saved');
     check(count($run['known_items']) === 6 && $run['known_items'][3]['planning_id'] === 'CHS-PC-0191'
@@ -90,6 +94,9 @@ try {
     check($run['totals']['known_inflows_cents'] === 280365813 && $run['totals']['known_outflows_cents'] === 70702381
         && $run['totals']['ml_estimated_net_cents'] === 154085036 && $run['totals']['ending_balance_with_ml_cents'] === 2489764470,
         'Totals in cents (overdue items excluded)');
+    check($run['totals']['ending_balance_with_ml_lower'] === '24513000.25' && $run['totals']['ending_balance_with_ml_lower_cents'] === 2451300025
+        && $run['totals']['ending_balance_with_ml_upper'] === '25380918.90' && $run['totals']['ending_balance_with_ml_upper_cents'] === 2538091890,
+        'Totals carry the final ending balance range (week 5\'s)');
     $floats = 0;
     array_walk_recursive($run, function ($v) use (&$floats) { $floats += is_float($v) ? 1 : 0; });
     check($floats === 0, 'No value in the run is a float');
@@ -114,9 +121,13 @@ try {
 
     // Version and structure.
     check_rejected(load_changed(function (&$d) { $d['schema_version'] = '2.0'; }), 'wrong_version', 1, 'schema_version 2.0');
+    check_rejected(load_changed(function (&$d) { $d['schema_version'] = '1.0'; }), 'wrong_version', 1, 'schema_version 1.0 (no ending balance range)');
     check_rejected(load_changed(function (&$d) { $d['document'] = 'civicfunds.ml_forecast'; }), 'wrong_version', 1, 'Another document');
     check_rejected(load_changed(function (&$d) { unset($d['schema_version']); }), 'wrong_version', 1, 'No schema_version');
     check_rejected(load_changed(function (&$d) { unset($d['weeks'][2]['ml_estimated_net']); }), 'missing_field', null, 'A week without ml_estimated_net');
+    check_rejected(load_changed(function (&$d) { unset($d['weeks'][1]['ending_balance_with_ml_lower']); }), 'missing_field', null, 'A week without ending_balance_with_ml_lower');
+    check_rejected(load_changed(function (&$d) { unset($d['totals']['ending_balance_with_ml_upper']); }), 'missing_field', null, 'Totals without ending_balance_with_ml_upper');
+    check_rejected(load_changed(function (&$d) { $d['weeks'][0]['ending_balance_with_ml_upper'] = 21223216.47; }), 'wrong_type', null, 'An ending balance bound as a JSON number');
     check_rejected(load_changed(function (&$d) { unset($d['dataset']['version']); }), 'missing_field', null, 'No dataset version');
     check_rejected(load_changed(function (&$d) { unset($d['overdue_items']); }), 'missing_field', null, 'No overdue_items');
     check_rejected(load_changed(function (&$d) { $d['simulated'] = 'true'; }), 'wrong_type', null, 'simulated as a string');
@@ -154,6 +165,10 @@ try {
         'rule_violation', 5, 'Lower bound above the ML estimate');
     check_rejected(load_changed(function (&$d) { $d['weeks'][1]['ml_estimated_net_upper'] = '1514676.49'; }),
         'rule_violation', 5, 'Upper bound below the ML estimate');
+    check_rejected(load_changed(function (&$d) { $d['weeks'][1]['ending_balance_with_ml_lower'] = '25090787.57'; }),
+        'rule_violation', 5, 'Ending balance lower bound above the ending balance with ML');
+    check_rejected(load_changed(function (&$d) { $d['weeks'][4]['ending_balance_with_ml_upper'] = '24897644.69'; }),
+        'rule_violation', 5, 'Ending balance upper bound below the ending balance with ML');
     check_rejected(load_changed(function (&$d) { $d['known_items'][1]['kind'] = 'transfer'; }), 'rule_violation', 6, 'An unknown item kind');
     check_rejected(load_changed(function (&$d) { $d['overdue_items'][0]['kind'] = 'payment'; }), 'rule_violation', 6, 'An unknown overdue item kind');
     check_rejected(load_changed(function (&$d) { $d['overdue_items'][0]['planning_id'] = 'CHS-PI-0180'; }),
@@ -170,12 +185,16 @@ try {
         'rule_violation', 7, "A week's known inflows not matching its expected inflows");
     check_rejected(load_changed(function (&$d) { $d['weeks'][1]['ending_balance_known_only'] = '23760160.03'; }),
         'rule_violation', 7, 'A known-only ending balance off by one cent');
-    check_rejected(load_changed(function (&$d) { $d['weeks'][3]['ending_balance_with_ml'] = '23356794.34'; }),
+    check_rejected(load_changed(function (&$d) { $d['weeks'][3]['ending_balance_with_ml'] = '23356794.34'; $d['weeks'][3]['ending_balance_with_ml_lower'] = '23000000.00'; }),
         'rule_violation', 7, 'An ending balance with ML that leaves out the ML estimate');
     check_rejected(load_changed(function (&$d) { $d['totals']['ml_estimated_net'] = '1540850.35'; }),
         'rule_violation', 7, 'Total ML estimate not matching the weeks');
     check_rejected(load_changed(function (&$d) { $d['totals']['ending_balance_known_only'] = '23356794.35'; }),
         'rule_violation', 7, "Total ending balance not matching week 5's");
+    check_rejected(load_changed(function (&$d) { $d['totals']['ending_balance_with_ml_lower'] = '24513000.24'; }),
+        'rule_violation', 7, "Total ending balance lower bound not matching week 5's");
+    check_rejected(load_changed(function (&$d) { $d['totals']['ending_balance_with_ml_upper'] = '25344444.12'; }),
+        'rule_violation', 7, "Total ending balance upper bound not matching week 5's (week 4's instead)");
     check_rejected(load_changed(function (&$d) { $d['totals']['known_outflows'] = '1204642.86'; }),
         'rule_violation', 7, 'The overdue commitment counted in total known outflows');
     check_rejected(load_changed(function (&$d) { $d['weeks'][0]['known_outflows'] = '497619.05'; }),

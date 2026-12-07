@@ -13,7 +13,7 @@ local machine.
 |---|---|
 | File | `data/forecast/cedar_hollow/combined_forecast.json` (repository-relative) |
 | Written by | the Python combination (MER-65): posted cash + known planning records + the ML-02 estimate |
-| Format | contract **v1.0**, document `civicfunds.combined_forecast` |
+| Format | contract **v1.1**, document `civicfunds.combined_forecast` (1.1 added the ending balance range; a 1.0 file is rejected) |
 | Read by | `getForecastRun()` in `public/includes/forecast_run_data.php` |
 | Served to the browser by | `public/forecast_run.php` (signed-in users only) |
 
@@ -27,7 +27,7 @@ key below is required and always has the type shown; no other top-level keys are
 
 | Key | Type | Meaning |
 |---|---|---|
-| `schema_version` | string | exactly `"1.0"` |
+| `schema_version` | string | exactly `"1.1"` |
 | `document` | string | exactly `"civicfunds.combined_forecast"` |
 | `scenario` | string | non-empty scenario name, e.g. `"cedar-hollow-demo"` |
 | `simulated` | boolean | `true` when the run is built on simulated history (Cedar Hollow) |
@@ -42,11 +42,12 @@ key below is required and always has the type shown; no other top-level keys are
 | `weeks` | array of 5 | see below |
 | `known_items` | array | planning records dated inside the 30 days (may be empty) |
 | `overdue_items` | array | overdue planning records, dated on or before the reference date (may be empty) |
-| `totals` | object | `known_inflows`, `known_outflows`, `ml_estimated_net`, `ending_balance_known_only`, `ending_balance_with_ml` (money) |
+| `totals` | object | `known_inflows`, `known_outflows`, `ml_estimated_net`, `ending_balance_known_only`, `ending_balance_with_ml`, `ending_balance_with_ml_lower`, `ending_balance_with_ml_upper` (money) |
 
 Each **week**: `week` (1–5), `first_day`, `last_day` (dates), `days` (integer),
 `known_inflows`, `known_outflows`, `ml_estimated_net`, `ml_estimated_net_lower`,
-`ml_estimated_net_upper`, `ending_balance_known_only`, `ending_balance_with_ml` (money).
+`ml_estimated_net_upper`, `ending_balance_known_only`, `ending_balance_with_ml`,
+`ending_balance_with_ml_lower`, `ending_balance_with_ml_upper` (money).
 "Week" here is what the Python code calls a horizon "group"; week 5 is only 2 days.
 
 Each **known item**: `planning_id`, `kind` (`"commitment"` or `"expected_inflow"`),
@@ -59,13 +60,14 @@ not allowed. **Dates** are strings `YYYY-MM-DD`.
 
 ### Validity rules (the PHP reader enforces all of them)
 
-1. `schema_version` is `"1.0"` and `document` is `"civicfunds.combined_forecast"`.
+1. `schema_version` is `"1.1"` and `document` is `"civicfunds.combined_forecast"`.
 2. `simulated` is `true` or `false`; `scenario` is not empty; `currency` is `"USD"`.
 3. `horizon_days` is `30`; `reference_date` is a real calendar date.
 4. Exactly five weeks numbered 1–5 in order. Week 1 starts the day after the reference
    date; each week starts the day after the previous one ends; `days` matches the dates and
    is 7, 7, 7, 7, 2; week 5 ends 30 days after the reference date.
-5. In every week, lower ≤ ML estimate ≤ upper.
+5. In every week, lower ≤ ML estimate ≤ upper, and `ending_balance_with_ml_lower` ≤
+   `ending_balance_with_ml` ≤ `ending_balance_with_ml_upper`.
 6. Item kinds are `commitment` or `expected_inflow`; planning IDs are unique across known and
    overdue items together; each known item's date lies inside the week it names; overdue
    items are dated on or before the reference date.
@@ -73,8 +75,9 @@ not allowed. **Dates** are strings `YYYY-MM-DD`.
    items and `known_outflows` the sum of its commitment items;
    `ending_balance_known_only` = starting cash + known inflows − known outflows to date;
    `ending_balance_with_ml` = `ending_balance_known_only` + ML estimates to date; the totals
-   are the sums over the five weeks and the ending balances of week 5. **Overdue items are
-   not in any week or total.**
+   are the sums over the five weeks and the ending balances of week 5 (the
+   `ending_balance_with_ml_lower` / `_upper` totals equal week 5's). **Overdue items are not in
+   any week or total.**
 8. `model.artifact_sha256` is 64 lowercase hex characters; `model.interval_nominal_coverage`
    is a decimal string such as `"0.80"`.
 
@@ -96,6 +99,18 @@ nested objects are ignored (they are not passed on).
 - `ending_balance_known_only` uses only posted cash and known planning records;
   `ending_balance_with_ml` adds the ML estimate. Show them apart; the ML part is an
   estimate, not a scheduled amount.
+- `ending_balance_with_ml_lower` and `_upper` are an 80% range for the ending balance with ML
+  (signed balances). Use these, never the weekly ML intervals added up: weekly intervals can't
+  be summed. The range is `ending_balance_with_ml` plus the 10th and 90th percentiles of the
+  model's out-of-sample development errors of the cumulative ML residual to that week.
+  **Known planning items carry no uncertainty in it**: a commitment or inflow that settles late,
+  early or at another amount, or an overdue item, can put the actual balance outside it.
+- **How often it held** on the 154 final evaluation origins (2025-07-01 to 2025-12-01; measured
+  after that period was seen, nothing adjusted; `docs/ml_model_evaluation.md`): at week 5 /
+  day 30 (the `totals` range) the actual ending cash was inside it **70.8%** of the time, not
+  80%; at weeks 1 to 3 only 22% to 33%, because scheduled items slip. A truthful label for the
+  totals range is "projected cash $X; in back-testing about 7 times in 10 the actual was between
+  $L and $U" (simulated data). Don't call the week 1 to 3 ranges "likely".
 - `scenario` and `simulated` come with every run. When `simulated` is `true` (the Cedar
   Hollow demo), any page showing the run must say it is a simulated scenario, naming
   `scenario`, and must not present it as the organization's live data. Its dates (November
@@ -147,10 +162,10 @@ message, never zeros or placeholder values. The first problem found is reported.
 | `file_missing` | no file at the path | generate the forecast (section 7) |
 | `file_unreadable` | the path is not a readable file | check permissions |
 | `invalid_json` | not JSON, or not a JSON object | regenerate |
-| `wrong_version` | `schema_version` / `document` not 1.0 / `civicfunds.combined_forecast` (`rule` = 1) | regenerate, or update the reader for the new version |
+| `wrong_version` | `schema_version` / `document` not 1.1 / `civicfunds.combined_forecast` (`rule` = 1); a 1.0 file is `wrong_version` | regenerate, or update the reader for the new version |
 | `missing_field` | a required key is absent | fix the Python writer |
 | `wrong_type` | a key has the wrong JSON type (e.g. money as a number) | fix the Python writer |
-| `unexpected_field` | a top-level key that v1.0 does not define | fix the writer, or agree a new version |
+| `unexpected_field` | a top-level key that v1.1 does not define | fix the writer, or agree a new version |
 | `invalid_value` | a malformed money, date or `generated_at` value, an empty string, or a negative item amount | fix the Python writer |
 | `rule_violation` | one of rules 2–8 fails; `rule` says which | fix the Python combination |
 
@@ -171,7 +186,7 @@ Available (week and item lists shortened):
 {
   "available": true, "state": "available", "reason": null, "rule": null, "message": null,
   "run": {
-    "schema_version": "1.0", "document": "civicfunds.combined_forecast",
+    "schema_version": "1.1", "document": "civicfunds.combined_forecast",
     "scenario": "cedar-hollow-demo", "simulated": true,
     "reference_date": "2025-10-31", "timezone": "America/Chicago", "horizon_days": 30,
     "generated_at": "2026-12-07T00:00:00Z", "currency": "USD",
@@ -188,7 +203,9 @@ Available (week and item lists shortened):
         "ml_estimated_net_lower": "-326119.47", "ml_estimated_net_lower_cents": -32611947,
         "ml_estimated_net_upper": "-36943.55", "ml_estimated_net_upper_cents": -3694355,
         "ending_balance_known_only": "21260160.02", "ending_balance_known_only_cents": 2126016002,
-        "ending_balance_with_ml": "21076111.06", "ending_balance_with_ml_cents": 2107611106 }
+        "ending_balance_with_ml": "21076111.06", "ending_balance_with_ml_cents": 2107611106,
+        "ending_balance_with_ml_lower": "20934040.55", "ending_balance_with_ml_lower_cents": 2093404055,
+        "ending_balance_with_ml_upper": "21223216.47", "ending_balance_with_ml_upper_cents": 2122321647 }
     ],
     "known_items": [
       { "planning_id": "CHS-PI-0180", "kind": "expected_inflow", "fund_id": "CAP",
@@ -205,7 +222,9 @@ Available (week and item lists shortened):
       "known_outflows": "707023.81", "known_outflows_cents": 70702381,
       "ml_estimated_net": "1540850.36", "ml_estimated_net_cents": 154085036,
       "ending_balance_known_only": "23356794.34", "ending_balance_known_only_cents": 2335679434,
-      "ending_balance_with_ml": "24897644.70", "ending_balance_with_ml_cents": 2489764470
+      "ending_balance_with_ml": "24897644.70", "ending_balance_with_ml_cents": 2489764470,
+      "ending_balance_with_ml_lower": "24513000.25", "ending_balance_with_ml_lower_cents": 2451300025,
+      "ending_balance_with_ml_upper": "25380918.90", "ending_balance_with_ml_upper_cents": 2538091890
     }
   }
 }

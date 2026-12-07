@@ -49,6 +49,19 @@ if ($result['available']) {
         }
         check($same, 'Every week shows the genuine ML-02 estimate and interval, unchanged');
     }
+    $cumFile = __DIR__ . '/../data/models/cedar_hollow/cumulative_interval.json';
+    $cum = is_file($cumFile) ? json_decode(file_get_contents($cumFile), true) : null;
+    check($cum !== null && $cum['model_artifact_sha256'] === $run['model']['artifact_sha256'],
+        'The cumulative interval offsets exist for the same model artifact');
+    if ($cum !== null) {
+        $same = true;
+        foreach ($run['weeks'] as $i => $w) {
+            [$low, $high] = $cum['offsets_cents'][(string) ($i + 1)];
+            $same = $same && $w['ending_balance_with_ml_lower_cents'] === $w['ending_balance_with_ml_cents'] + $low
+                && $w['ending_balance_with_ml_upper_cents'] === $w['ending_balance_with_ml_cents'] + $high;
+        }
+        check($same, 'Every week\'s ending balance range is the frozen model\'s cumulative interval around it');
+    }
 }
 
 echo PHP_EOL . "Tests passed: $passed" . PHP_EOL . "Tests failed: $failed" . PHP_EOL;
