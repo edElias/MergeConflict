@@ -6,7 +6,9 @@
 //
 // Transactions can only be added (the database refuses edits and deletes), so their count, last
 // id and total are enough. The other tables are small and editable, so every row counts.
-// When alerts are stored (ALERT-01 to 03), add their table to DATA_VERSION_TABLES.
+// Alerts (ALERT-01 to 03) aren't stored; they come from these tables and the forecast. The date
+// is part of the version too, because the "next 30 days" windows (upcoming activity and the
+// large-commitment alert, DASH-05) move at midnight.
 
 const DATA_VERSION_TABLES = ['funds', 'commitments', 'expected_inflows', 'fund_projections'];
 const DATA_VERSION_FILES = ['data/forecast/cedar_hollow/combined_forecast.json'];
@@ -14,7 +16,7 @@ const DATA_VERSION_FILES = ['data/forecast/cedar_hollow/combined_forecast.json']
 function data_version(PDO $pdo): string
 {
     $tables = $pdo->query("SELECT name FROM sqlite_master WHERE type = 'table'")->fetchAll(PDO::FETCH_COLUMN);
-    $parts = [];
+    $parts = ['today' => date('Y-m-d')];
 
     if (in_array('transactions', $tables, true)) {
         $parts['transactions'] = $pdo->query('SELECT COUNT(*), MAX(id), TOTAL(amount) FROM transactions')->fetch(PDO::FETCH_NUM);

@@ -35,7 +35,10 @@
   const say = (kind, text) => {
     notice.replaceChildren();
     notice.hidden = !kind;
-    if (!kind) return;
+    if (!kind) {
+      notice.className = 'live-refresh-notice'; // d-flex would override [hidden] and leave an empty bar
+      return;
+    }
     notice.className = 'live-refresh-notice alert py-2 px-3 small d-flex align-items-center gap-2 '
       + (kind === 'failed' ? 'alert-warning' : 'alert-success');
     const icon = document.createElement('i');
@@ -87,9 +90,8 @@
       stopped = true; // signed out; idle.js and the next click take care of it
       return;
     }
-    const fresh = response.ok
-      ? new DOMParser().parseFromString(await response.text(), 'text/html').querySelector('main.app-main[data-version]')
-      : null;
+    const page = response.ok ? new DOMParser().parseFromString(await response.text(), 'text/html') : null;
+    const fresh = page?.querySelector('main.app-main[data-version]');
     if (!fresh) {
       failed('This page could not be updated with the latest changes.');
       return;
@@ -100,6 +102,11 @@
     }
     const scroll = [window.scrollX, window.scrollY];
     main.replaceChildren(...fresh.childNodes);
+    // Parts of the page outside <main> that show data too (the sidebar's alert count).
+    document.querySelectorAll('[data-live-part][id]').forEach((part) => {
+      const next = page.getElementById(part.id);
+      if (next) part.replaceChildren(...next.childNodes);
+    });
     version = main.dataset.version = fresh.dataset.version;
     drawnAt = new Date();
     window.initCivicFunds?.(main);

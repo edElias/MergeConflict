@@ -12,6 +12,12 @@ $navItems = [
     'alerts'       => ['Alerts', 'bi-bell', 'alerts.php'],
     'forecast'     => ['Forecast', 'bi-graph-up', 'forecast.php'],
 ];
+
+// DASH-05 (MER-72): The sidebar shows how many alerts are active. Pages that already worked
+// them out set $activeAlerts so they aren't evaluated twice.
+require_once __DIR__ . '/db.php';
+require_once __DIR__ . '/alert_view.php';
+$activeAlerts ??= getActiveAlerts($pdo);
 ?>
 <nav class="navbar navbar-dark bg-primary sticky-top px-3 app-topbar">
   <button class="btn btn-outline-light d-lg-none me-2" type="button"
@@ -49,10 +55,13 @@ $navItems = [
       <ul class="nav nav-pills flex-column p-3 gap-1 w-100">
         <?php foreach ($navItems as $key => [$label, $icon, $href]): ?>
           <li class="nav-item">
-            <a class="nav-link <?= $key === $activePage ? 'active' : 'link-body-emphasis' ?>"
+            <a class="nav-link d-flex align-items-center <?= $key === $activePage ? 'active' : 'link-body-emphasis' ?>"
                href="<?= htmlspecialchars($href) ?>"
                <?= $key === $activePage ? 'aria-current="page"' : '' ?>>
               <i class="bi <?= $icon ?> me-2"></i><?= htmlspecialchars($label) ?>
+              <?php if ($key === 'alerts'): ?>
+                <span id="nav-alert-badge" class="ms-auto" data-live-part><?= alert_nav_badge_html($activeAlerts) ?></span>
+              <?php endif; ?>
             </a>
           </li>
         <?php endforeach; ?>
@@ -63,7 +72,6 @@ $navItems = [
   // DASH-06 (MER-73): Every signed-in page carries the data version it was drawn with. Pages that
   // set $liveRefresh = true (those that only show data) redraw this <main> when it changes;
   // other pages only announce their version to the open tabs (live_refresh.js).
-  require_once __DIR__ . '/db.php';
   require_once __DIR__ . '/data_version.php';
   ?>
   <main class="app-main p-4" data-version="<?= htmlspecialchars(data_version($pdo)) ?>"<?= !empty($liveRefresh) ? ' data-live-refresh' : '' ?>>

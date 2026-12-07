@@ -10,6 +10,7 @@ require_once __DIR__ . '/includes/db.php';
 require_once __DIR__ . '/includes/format.php';
 require_once __DIR__ . '/includes/alert_data.php';
 $active = getActiveAlerts($pdo);
+$activeAlerts = $active; // DASH-05: the sidebar count uses the same result
 
 require __DIR__ . '/includes/header.php';
 require __DIR__ . '/includes/nav.php';
