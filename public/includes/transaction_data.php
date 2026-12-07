@@ -104,9 +104,10 @@ function getTransactions(PDO $pdo, array $filters = []): array
     $stmt = $pdo->prepare("
         SELECT t.id, t.transaction_date AS date, t.description, t.category, t.amount,
                CASE WHEN t.amount < 0 THEN 'Outflow' ELSE 'Inflow' END AS type,
-               f.name AS fund_name, f.is_active AS fund_is_active
+               f.name AS fund_name, f.is_active AS fund_is_active, t.fund_id, f.fund_code, t.import_source, t.source_record_id, n.note AS note
         FROM transactions t
         JOIN funds f ON f.id = t.fund_id
+        LEFT JOIN transaction_notes n ON n.transaction_id = t.id
         " . ($where ? 'WHERE ' . implode(' AND ', $where) : '') . "
         ORDER BY t.transaction_date DESC, t.id DESC
     ");
