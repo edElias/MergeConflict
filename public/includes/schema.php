@@ -6,7 +6,7 @@
 // 8 (PLAN-03): no new change; MER-38's expected_inflows columns were added without a
 // bump, so databases already at 7 never got them.
 
-const SCHEMA_VERSION = 9;
+const SCHEMA_VERSION = 10;
 
 function ensure_schema(PDO $pdo): void
 {
@@ -164,6 +164,23 @@ function ensure_schema(PDO $pdo): void
     // MER-40: Enforce active-fund associations.
     ensure_planning_fund_rules($pdo);
     ensure_planning_value_rules($pdo);
+
+    // MER-75: Store unfinished planning records until submission or expiration.
+    $pdo->exec("CREATE TABLE IF NOT EXISTS planning_drafts (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        record_type TEXT NOT NULL CHECK (record_type IN ('commitment', 'inflow')),
+        title TEXT NOT NULL DEFAULT '',
+        amount TEXT NOT NULL DEFAULT '',
+        planned_date TEXT NOT NULL DEFAULT '',
+        fund_id INTEGER REFERENCES funds(id),
+        description TEXT NOT NULL DEFAULT '',
+        expires_at INTEGER NOT NULL
+    )");
+
+    $pdo->exec(
+        'CREATE INDEX IF NOT EXISTS idx_planning_drafts_expires_at
+         ON planning_drafts (expires_at)'
+    );
 
     $pdo->exec('PRAGMA user_version = ' . SCHEMA_VERSION);
 }
