@@ -54,7 +54,7 @@ require __DIR__ . '/includes/nav.php';
       $values[] = ['Expected outflows', format_currency($totals['expected_outflows']), $window . ' of commitments'];
       $values[] = ['Projected 30-day balance',
                    $fund['projected_30_day'] === null ? '—' : format_currency((float) $fund['projected_30_day']),
-                   'Placeholder estimate until the cash-flow forecast is available.'];
+                   'Placeholder value, not a forecast. The 30-day forecast is organization-wide only.'];
   }
   ?>
   <div class="d-flex flex-wrap align-items-center gap-2 mb-4">

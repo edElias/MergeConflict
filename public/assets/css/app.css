@@ -181,3 +181,112 @@
   background-image: none;
   padding: 0;
 }
+
+/* ML-04 / DASH-04: Forecast chart. Blue = with the ML estimate (dashed: it is an estimate),
+   gray = known amounts only, light blue band = the estimate's range when the run has one. */
+.forecast-chart {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+.forecast-grid {
+  stroke: var(--bs-border-color);
+  stroke-width: 1;
+}
+
+.forecast-axis {
+  fill: var(--bs-secondary-color);
+  font-size: 14px;
+}
+
+.forecast-line-known,
+.forecast-line-ml {
+  fill: none;
+  stroke-width: 2.5;
+  stroke-linejoin: round;
+  stroke-linecap: round;
+}
+
+.forecast-line-known {
+  stroke: var(--bs-secondary-color);
+}
+
+.forecast-line-ml {
+  stroke: var(--cash-free);
+  stroke-dasharray: 6 4;
+}
+
+.forecast-point-ml {
+  fill: var(--cash-free);
+}
+
+.forecast-band {
+  fill: var(--cash-free);
+  fill-opacity: 0.15;
+}
+
+.forecast-key {
+  display: inline-block;
+  width: 1.25rem;
+  height: 0;
+  margin-right: 0.375rem;
+  vertical-align: middle;
+  border-top: 2.5px solid var(--bs-secondary-color);
+}
+
+.forecast-key-ml {
+  border-top: 2.5px dashed var(--cash-free);
+}
+
+.forecast-key-band {
+  height: 0.75rem;
+  border: 0;
+  background: var(--cash-free);
+  opacity: 0.15;
+}
+
+/* Forecast chart hover readout (app.js). */
+.forecast-chart-wrap {
+  position: relative;
+  border-radius: var(--bs-border-radius);
+}
+
+.forecast-chart-wrap:focus-visible {
+  outline: 2px solid var(--cash-free);
+  outline-offset: 2px;
+}
+
+.forecast-hover-line {
+  stroke: var(--bs-secondary-color);
+  stroke-width: 1;
+  stroke-dasharray: 3 3;
+}
+
+.forecast-hover-ml,
+.forecast-hover-known {
+  stroke: var(--bs-body-bg);
+  stroke-width: 2;
+}
+
+.forecast-hover-ml {
+  fill: var(--cash-free);
+}
+
+.forecast-hover-known {
+  fill: var(--bs-secondary-color);
+}
+
+.forecast-tooltip {
+  position: absolute;
+  z-index: 10;
+  padding: 0.5rem 0.625rem;
+  background: var(--bs-body-bg);
+  border: 1px solid var(--bs-border-color);
+  border-radius: var(--bs-border-radius);
+  box-shadow: var(--bs-box-shadow-sm);
+  font-size: 0.8125rem;
+  line-height: 1.35;
+  width: max-content; /* natural width; app.js caps it at the chart's width */
+  pointer-events: none;
+}
