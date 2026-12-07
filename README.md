@@ -322,6 +322,20 @@ php tests/forecast_run_real_test.php
 php tests/forecast_run_endpoint_test.php
 ```
 
+## ML model evaluation (MER-69, ML-06)
+
+`ml/evaluate.py` scores the frozen model once on the final period (forecasts made 2025-07-01
+to 2025-12-01) against non-ML baselines on the same origins, inputs, and targets, and
+evaluates the November demo forecast. The initial comparison (December 6, 2026) is in
+`docs/ml_model_evaluation.md`: the "same days last year" baseline beat the model on that
+period. Results are in `data/evaluation/cedar_hollow/`. Accuracy figures stay in that report
+and the presentation, not on any page of the app. The data is simulated.
+
+```powershell
+.venv\Scripts\python ml/evaluate.py
+.venv\Scripts\python -m unittest discover -s ml -p "test_*.py"
+```
+
 ## Edit planning records (PLAN-03)
 
 Each row on **Inflows & Commitments** has an **Edit** link that opens
