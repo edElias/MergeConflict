@@ -12,6 +12,7 @@ require __DIR__ . '/../public/includes/planning_edit_data.php';
 require __DIR__ . '/../public/includes/cash_summary_data.php';
 require __DIR__ . '/../public/includes/expected_inflow_data.php';
 require __DIR__ . '/../public/includes/fund_info_data.php';
+require __DIR__ . '/../public/includes/fund_archive_data.php';
 
 $passed = 0;
 $failed = 0;
@@ -186,9 +187,14 @@ try {
         'Other details can change when the fund has nothing uncommitted');
 
     // Records on archived funds are identified so the page can keep them read-only.
+    // A record can only be saved on an active fund, so archive the fund afterwards.
+    $addFund->execute(['Plan Edit Archived Fund']);
+    $oldFundId = (int) $pdo->lastInsertId();
     $pdo->prepare("INSERT INTO commitments (fund_id, amount, commitment_date, name) VALUES (?, 100, ?, 'Old commitment')")
-        ->execute([$archivedId, $day(10)]);
-    check((int) get_planning_record($pdo, 'commitment', (int) $pdo->lastInsertId())['fund_active'] === 0, 'A record on an archived fund is marked inactive');
+        ->execute([$oldFundId, $day(10)]);
+    $oldCommitmentId = (int) $pdo->lastInsertId();
+    archive_fund($pdo, $oldFundId);
+    check((int) get_planning_record($pdo, 'commitment', $oldCommitmentId)['fund_active'] === 0, 'A record on an archived fund is marked inactive');
 
     // Editing never creates or modifies a posted transaction, and balances are unchanged.
     check(transactions_snapshot($pdo) === $transactionsBefore, 'No posted transaction was added or changed');
