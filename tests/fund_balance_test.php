@@ -39,7 +39,9 @@ try {
     $pdo->beginTransaction();
     echo '=== FIN-01 Acceptance Tests ===' . PHP_EOL;
 
-    $id = (int) $pdo->query("SELECT id FROM funds WHERE name = 'Debt Service Fund'")->fetchColumn();
+    // Any active fund will do: commitments and expected inflows need one, and the sample funds
+    // change between seeds (MER-52 archives the old ones).
+    $id = (int) $pdo->query('SELECT id FROM funds WHERE is_active = 1 ORDER BY id LIMIT 1')->fetchColumn();
     $before = balance($pdo, $id);
     // The fund may have real (sample) transactions, so compare against its own balance 30 days ago.
     $before30 = balance($pdo, $id, $day(-30));

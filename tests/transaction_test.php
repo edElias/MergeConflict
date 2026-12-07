@@ -50,7 +50,9 @@ try {
     $pdo->beginTransaction();
     echo '=== TRANS-07 Acceptance Tests ===' . PHP_EOL;
 
-    $fundId = (int) $pdo->query("SELECT id FROM funds WHERE name = 'Special Revenue Fund'")->fetchColumn();
+    // Any active fund will do; the sample funds change between seeds (MER-52 archives the old ones).
+    ['id' => $fundId, 'name' => $fundName] = $pdo->query('SELECT id, name FROM funds WHERE is_active = 1 ORDER BY id LIMIT 1')->fetch();
+    $fundId = (int) $fundId;
     $archivedId = (int) $pdo->query('SELECT id FROM funds WHERE is_active = 0')->fetchColumn();
     $balancesBefore = all_balances($pdo);
     $totalBefore = (float) getCashSummary($pdo)['total_cash'];
@@ -81,7 +83,7 @@ try {
 
     // A posted transaction appears in transaction history.
     $history = array_column(getTransactions($pdo), null, 'id');
-    check(isset($history[$id]) && $history[$id]['type'] === 'Inflow' && $history[$id]['fund_name'] === 'Special Revenue Fund',
+    check(isset($history[$id]) && $history[$id]['type'] === 'Inflow' && $history[$id]['fund_name'] === $fundName,
         'Inflow appears in history with its type and fund');
     check(isset($history[$outflowId]) && $history[$outflowId]['type'] === 'Outflow', 'Outflow appears in history as an outflow');
     check(array_key_first($history) === $outflowId, 'History lists the newest first');
