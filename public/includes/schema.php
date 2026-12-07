@@ -6,7 +6,7 @@
 // 8 (PLAN-03): no new change; MER-38's expected_inflows columns were added without a
 // bump, so databases already at 7 never got them.
 
-const SCHEMA_VERSION = 10;
+const SCHEMA_VERSION = 11;
 
 function ensure_schema(PDO $pdo): void
 {
@@ -181,6 +181,12 @@ function ensure_schema(PDO $pdo): void
         'CREATE INDEX IF NOT EXISTS idx_planning_drafts_expires_at
          ON planning_drafts (expires_at)'
     );
+
+    // MER-77: Store one editable note per posted transaction.
+    $pdo->exec('CREATE TABLE IF NOT EXISTS transaction_notes (
+        transaction_id INTEGER PRIMARY KEY REFERENCES transactions(id),
+        note TEXT NOT NULL
+    )');
 
     $pdo->exec('PRAGMA user_version = ' . SCHEMA_VERSION);
 }
