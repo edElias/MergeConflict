@@ -269,6 +269,28 @@ python ml/prepare.py
 python ml/test_prepare.py
 ```
 
+## Organization-wide ML prediction (MER-64, ML-02)
+
+`ml/model.py` predicts the organization-wide residual net cash movement (activity not already in
+known planning records) for the five horizon groups after a forecast origin (t+1..t+7, t+8..t+14,
+t+15..t+21, t+22..t+28, t+29..t+30), each with an 80% interval. The model is a ridge regression
+on calendar counts: payroll cycle, day of month, month, and tax-distribution days. It was chosen
+on 2024 to mid-2025 development origins against same-days-last-year and other simple references,
+refit once on outcomes through 2025-07-01, and frozen. `data/models/cedar_hollow/` holds the
+model, its record (versions, dataset hashes, development results), and the ML forecast for
+November 2025 from 2025-10-31. Its README documents the choice (OD-06), the protocol, the
+results, including where the simple references do better, and the limitations. The data is
+simulated.
+
+```powershell
+.venv\Scripts\python ml/model.py train
+.venv\Scripts\python ml/model.py predict
+.venv\Scripts\python -m unittest discover -s ml -p "test_*.py"
+```
+
+`.gitattributes` turns off line-ending conversion for `data/simulation/`, `data/prepared/` and
+`data/models/cedar_hollow/`, whose files are checked by their byte hashes.
+
 ## Edit planning records (PLAN-03)
 
 Each row on **Inflows & Commitments** has an **Edit** link that opens
