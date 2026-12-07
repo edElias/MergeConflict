@@ -1,0 +1,625 @@
+{
+  "model_id": "cedar-hollow-org-residual",
+  "model_version": "1.0.0",
+  "artifact": {
+    "file": "model.json",
+    "sha256": "f89c85fde42d1bfd7425a8cf6bfbc90b9afe7d60ef76934dcc4b0f3409f82b12"
+  },
+  "simulated_training_data": true,
+  "scope": "organization-wide (all six funds, internal transfers excluded); no per-fund predictions",
+  "target": "prepare.outcomes(p, t)[g]['residual_net']: posted net movement in horizon group g minus settlements of planning records known at origin t (ADR-004); positive = cash increases",
+  "horizon_groups": "t+1..t+7, t+8..t+14, t+15..t+21, t+22..t+28, t+29..t+30",
+  "algorithm": {
+    "name": "ridge_calendar_tax_days",
+    "library": "scikit-learn Ridge (solver cholesky, fit_intercept False)",
+    "hyperparameters": {
+      "alpha": 10.0
+    },
+    "features": "calendar_tax_days",
+    "feature_names": [
+      "bd_mon_c0",
+      "bd_mon_c1",
+      "bd_tue_c0",
+      "bd_tue_c1",
+      "bd_wed_c0",
+      "bd_wed_c1",
+      "bd_thu_c0",
+      "bd_thu_c1",
+      "bd_fri_c0",
+      "bd_fri_c1",
+      "bd_dom_01_03",
+      "bd_dom_04_07",
+      "bd_dom_08_09",
+      "bd_dom_10_12",
+      "bd_dom_13_15",
+      "bd_dom_16_20",
+      "bd_dom_21_25",
+      "bd_dom_26_31",
+      "bd_month_01",
+      "bd_month_02",
+      "bd_month_03",
+      "bd_month_04",
+      "bd_month_05",
+      "bd_month_06",
+      "bd_month_07",
+      "bd_month_08",
+      "bd_month_09",
+      "bd_month_10",
+      "bd_month_11",
+      "bd_month_12",
+      "bd_first_of_month",
+      "bd_last_of_month",
+      "bd_month_01_dom_10_12",
+      "bd_month_02_dom_10_12",
+      "bd_month_03_dom_10_12",
+      "bd_month_04_dom_10_12",
+      "bd_month_05_dom_10_12",
+      "bd_month_06_dom_10_12",
+      "bd_month_07_dom_10_12",
+      "bd_month_08_dom_10_12",
+      "bd_month_09_dom_10_12",
+      "bd_month_10_dom_10_12",
+      "bd_month_11_dom_10_12",
+      "bd_month_12_dom_10_12"
+    ],
+    "pooled_over_groups": true
+  },
+  "training": {
+    "cutoff_last_outcome_day": "2025-07-01",
+    "origin_spacing": "daily (every calendar day)",
+    "origins": 1248,
+    "first_origin": "2022-01-01",
+    "last_origin": "2025-06-01",
+    "examples": 6240,
+    "refit": "once, after selection; frozen; no walk-forward retraining"
+  },
+  "dataset": {
+    "name": "Cedar Hollow simulated municipal cash history",
+    "scenario": "cedar-hollow-2022-2025",
+    "dataset_version": "1.0.0",
+    "generator_version": "1.0.0",
+    "seed": 62,
+    "simulated": true,
+    "source_namespace": "cedar-hollow-sim-v1",
+    "manifest_sha256": "a898220167d46d04d8f63fdc2cdcf9c18b224325d94bd5bc3f935bd68cce25b8",
+    "inputs": {
+      "category_register.csv": {
+        "sha256": "146fa8a4d5819401cf97017688a67216ccfdc84e4bab6d3e68c996076ed17e8d",
+        "rows": 17
+      },
+      "expected_balances.csv": {
+        "sha256": "5ba183ba618a312021ca790a53d1a99437818a4dccb14f4dc03922d8df0baafc",
+        "rows": 6
+      },
+      "funds.csv": {
+        "sha256": "eccd36213743c205564cecdd734a87c085918aa38b6e4a1c51f354dbb93a15f7",
+        "rows": 6
+      },
+      "planning_records.csv": {
+        "sha256": "12201b9992e4e50444df93924284f801731e7de858ed2f51bb4f2679954cbb0a",
+        "rows": 205
+      },
+      "planning_settlements.csv": {
+        "sha256": "a2e5dbd1aca7b557a9b77a64c2d9ca91b726c12ebb39925d3dd4d3e2a3daf2e3",
+        "rows": 184
+      },
+      "transactions.csv": {
+        "sha256": "9d0f471fb1578f4759e4ac9ef044c66abaa9628cd741837c5b0d6c32a0456962",
+        "rows": 4161
+      },
+      "transfer_groups.csv": {
+        "sha256": "e87ac31229ee29db45fb50edef0905e072f2e47e139bc62a061306ae5e357f61",
+        "rows": 26
+      }
+    }
+  },
+  "preparation_version": "1.0.0",
+  "libraries": {
+    "python": "3.14.0",
+    "numpy": "2.5.5",
+    "scikit-learn": "1.9.1"
+  },
+  "seed": 64,
+  "interval": {
+    "nominal_coverage": 0.8,
+    "quantiles": [
+      0.1,
+      0.9
+    ],
+    "method": "point + empirical 10th/90th percentiles of the selected configuration's out-of-sample development errors (fitted on training origins, scored on development origins), per horizon group, and for the 2-day group 5 per number of business days in it; no information after 2025-07-01"
+  },
+  "development": {
+    "metric": "MAE = mean absolute error of residual_net in dollars over development origins (daily, 518); by group, overall (all origin-group pairs), RMSE overall, and MAE of the 30-day total (sum of the five groups).",
+    "origins": {
+      "first": "2024-01-01",
+      "last": "2025-06-01",
+      "count": 518,
+      "independent_30_day_windows_approx": 17
+    },
+    "selection_rule": "Within each candidate, the hyperparameters with the lowest overall development MAE. Across candidates, the linear (ridge) candidate with the lowest overall development MAE, unless a non-linear candidate's MAE is more than 10% lower and the 90% block-bootstrap interval of the MAE difference is entirely below zero. The rule and the candidate ridge_calendar_tax_days were added after a first look at development results (the full month x day-of-month grid split payroll Fridays across cells and drifted as their dates moved); no data after 2025-07-01 was used.",
+    "results": [
+      {
+        "name": "same_days_last_year",
+        "kind": "reference (non-ML)",
+        "mae_by_group": [
+          "145245.24",
+          "145096.64",
+          "146658.07",
+          "146756.37",
+          "111955.55"
+        ],
+        "mae_overall": "139142.37",
+        "rmse_overall": "237182.16",
+        "mae_30_day_total": "205777.32"
+      },
+      {
+        "name": "mean_of_prior_years",
+        "kind": "reference (non-ML)",
+        "mae_by_group": [
+          "164945.14",
+          "165361.43",
+          "165192.25",
+          "166452.34",
+          "118479.65"
+        ],
+        "mae_overall": "156086.16",
+        "rmse_overall": "247007.44",
+        "mae_30_day_total": "179740.42"
+      },
+      {
+        "name": "zero",
+        "kind": "reference (non-ML)",
+        "mae_by_group": [
+          "249313.77",
+          "249936.86",
+          "251030.89",
+          "250069.01",
+          "125751.73"
+        ],
+        "mae_overall": "225220.45",
+        "rmse_overall": "309060.24",
+        "mae_30_day_total": "369795.81"
+      },
+      {
+        "name": "ridge_calendar",
+        "kind": "candidate",
+        "algorithm": "ridge",
+        "features": "calendar",
+        "hyperparameters": {
+          "alpha": 1.0
+        },
+        "training_origins": 700,
+        "training_origin_range": [
+          "2022-01-01",
+          "2023-12-01"
+        ],
+        "mae_by_group": [
+          "160233.05",
+          "159648.04",
+          "158168.56",
+          "158639.31",
+          "93226.65"
+        ],
+        "mae_overall": "145983.12",
+        "rmse_overall": "207259.32",
+        "mae_30_day_total": "236619.58"
+      },
+      {
+        "name": "ridge_calendar",
+        "kind": "candidate",
+        "algorithm": "ridge",
+        "features": "calendar",
+        "hyperparameters": {
+          "alpha": 10.0
+        },
+        "training_origins": 700,
+        "training_origin_range": [
+          "2022-01-01",
+          "2023-12-01"
+        ],
+        "mae_by_group": [
+          "160053.29",
+          "159452.58",
+          "157973.58",
+          "158424.55",
+          "93175.65"
+        ],
+        "mae_overall": "145815.93",
+        "rmse_overall": "207041.68",
+        "mae_30_day_total": "236445.16"
+      },
+      {
+        "name": "ridge_calendar",
+        "kind": "candidate",
+        "algorithm": "ridge",
+        "features": "calendar",
+        "hyperparameters": {
+          "alpha": 100.0
+        },
+        "training_origins": 700,
+        "training_origin_range": [
+          "2022-01-01",
+          "2023-12-01"
+        ],
+        "mae_by_group": [
+          "160144.07",
+          "159527.84",
+          "158150.87",
+          "158475.16",
+          "99334.02"
+        ],
+        "mae_overall": "147126.39",
+        "rmse_overall": "207915.06",
+        "mae_30_day_total": "234954.68"
+      },
+      {
+        "name": "ridge_calendar_tax_days",
+        "kind": "candidate",
+        "algorithm": "ridge",
+        "features": "calendar_tax_days",
+        "hyperparameters": {
+          "alpha": 1.0
+        },
+        "training_origins": 700,
+        "training_origin_range": [
+          "2022-01-01",
+          "2023-12-01"
+        ],
+        "mae_by_group": [
+          "108611.12",
+          "110366.61",
+          "109643.71",
+          "110540.03",
+          "79213.45"
+        ],
+        "mae_overall": "103674.99",
+        "rmse_overall": "160138.30",
+        "mae_30_day_total": "272873.05"
+      },
+      {
+        "name": "ridge_calendar_tax_days",
+        "kind": "candidate",
+        "algorithm": "ridge",
+        "features": "calendar_tax_days",
+        "hyperparameters": {
+          "alpha": 10.0
+        },
+        "training_origins": 700,
+        "training_origin_range": [
+          "2022-01-01",
+          "2023-12-01"
+        ],
+        "mae_by_group": [
+          "107561.54",
+          "109007.02",
+          "108125.71",
+          "109004.83",
+          "80645.18"
+        ],
+        "mae_overall": "102868.86",
+        "rmse_overall": "156909.53",
+        "mae_30_day_total": "264563.15"
+      },
+      {
+        "name": "ridge_calendar_tax_days",
+        "kind": "candidate",
+        "algorithm": "ridge",
+        "features": "calendar_tax_days",
+        "hyperparameters": {
+          "alpha": 100.0
+        },
+        "training_origins": 700,
+        "training_origin_range": [
+          "2022-01-01",
+          "2023-12-01"
+        ],
+        "mae_by_group": [
+          "120275.35",
+          "120483.98",
+          "119123.66",
+          "119802.10",
+          "92851.70"
+        ],
+        "mae_overall": "114507.36",
+        "rmse_overall": "162660.10",
+        "mae_30_day_total": "232980.90"
+      },
+      {
+        "name": "ridge_calendar_month_dom",
+        "kind": "candidate",
+        "algorithm": "ridge",
+        "features": "calendar_month_dom",
+        "hyperparameters": {
+          "alpha": 1.0
+        },
+        "training_origins": 700,
+        "training_origin_range": [
+          "2022-01-01",
+          "2023-12-01"
+        ],
+        "mae_by_group": [
+          "125080.82",
+          "126926.25",
+          "129112.03",
+          "128160.43",
+          "85022.29"
+        ],
+        "mae_overall": "118860.36",
+        "rmse_overall": "180546.38",
+        "mae_30_day_total": "293452.97"
+      },
+      {
+        "name": "ridge_calendar_month_dom",
+        "kind": "candidate",
+        "algorithm": "ridge",
+        "features": "calendar_month_dom",
+        "hyperparameters": {
+          "alpha": 10.0
+        },
+        "training_origins": 700,
+        "training_origin_range": [
+          "2022-01-01",
+          "2023-12-01"
+        ],
+        "mae_by_group": [
+          "120978.98",
+          "122245.35",
+          "124230.46",
+          "123325.54",
+          "84997.26"
+        ],
+        "mae_overall": "115155.52",
+        "rmse_overall": "171874.81",
+        "mae_30_day_total": "267667.62"
+      },
+      {
+        "name": "ridge_calendar_month_dom",
+        "kind": "candidate",
+        "algorithm": "ridge",
+        "features": "calendar_month_dom",
+        "hyperparameters": {
+          "alpha": 100.0
+        },
+        "training_origins": 700,
+        "training_origin_range": [
+          "2022-01-01",
+          "2023-12-01"
+        ],
+        "mae_by_group": [
+          "129401.78",
+          "129369.91",
+          "130486.34",
+          "130012.35",
+          "95584.91"
+        ],
+        "mae_overall": "122971.06",
+        "rmse_overall": "170596.05",
+        "mae_30_day_total": "228057.87"
+      },
+      {
+        "name": "ridge_calendar_history",
+        "kind": "candidate",
+        "algorithm": "ridge",
+        "features": "calendar_history",
+        "hyperparameters": {
+          "alpha": 1.0
+        },
+        "training_origins": 337,
+        "training_origin_range": [
+          "2022-12-30",
+          "2023-12-01"
+        ],
+        "mae_by_group": [
+          "134163.68",
+          "140449.10",
+          "142665.82",
+          "143923.70",
+          "106127.30"
+        ],
+        "mae_overall": "133465.92",
+        "rmse_overall": "212648.04",
+        "mae_30_day_total": "298868.34"
+      },
+      {
+        "name": "ridge_calendar_history",
+        "kind": "candidate",
+        "algorithm": "ridge",
+        "features": "calendar_history",
+        "hyperparameters": {
+          "alpha": 10.0
+        },
+        "training_origins": 337,
+        "training_origin_range": [
+          "2022-12-30",
+          "2023-12-01"
+        ],
+        "mae_by_group": [
+          "128576.55",
+          "132202.35",
+          "133826.28",
+          "134109.03",
+          "104026.16"
+        ],
+        "mae_overall": "126548.07",
+        "rmse_overall": "207482.56",
+        "mae_30_day_total": "230625.49"
+      },
+      {
+        "name": "ridge_calendar_history",
+        "kind": "candidate",
+        "algorithm": "ridge",
+        "features": "calendar_history",
+        "hyperparameters": {
+          "alpha": 100.0
+        },
+        "training_origins": 337,
+        "training_origin_range": [
+          "2022-12-30",
+          "2023-12-01"
+        ],
+        "mae_by_group": [
+          "130713.32",
+          "131225.57",
+          "132860.91",
+          "133134.27",
+          "103777.14"
+        ],
+        "mae_overall": "126342.24",
+        "rmse_overall": "208598.20",
+        "mae_30_day_total": "220167.61"
+      },
+      {
+        "name": "hgb_calendar_history",
+        "kind": "candidate",
+        "algorithm": "hist_gradient_boosting",
+        "features": "calendar_history_days",
+        "hyperparameters": {
+          "learning_rate": 0.05,
+          "max_iter": 200,
+          "max_depth": 3
+        },
+        "training_origins": 337,
+        "training_origin_range": [
+          "2022-12-30",
+          "2023-12-01"
+        ],
+        "mae_by_group": [
+          "114185.22",
+          "113619.47",
+          "115698.32",
+          "117362.39",
+          "97665.85"
+        ],
+        "mae_overall": "111706.25",
+        "rmse_overall": "186420.22",
+        "mae_30_day_total": "207121.86"
+      },
+      {
+        "name": "hgb_calendar_history",
+        "kind": "candidate",
+        "algorithm": "hist_gradient_boosting",
+        "features": "calendar_history_days",
+        "hyperparameters": {
+          "learning_rate": 0.05,
+          "max_iter": 500,
+          "max_depth": 3
+        },
+        "training_origins": 337,
+        "training_origin_range": [
+          "2022-12-30",
+          "2023-12-01"
+        ],
+        "mae_by_group": [
+          "111044.66",
+          "110879.14",
+          "113000.84",
+          "114696.53",
+          "93916.70"
+        ],
+        "mae_overall": "108707.57",
+        "rmse_overall": "178882.02",
+        "mae_30_day_total": "202292.64"
+      }
+    ],
+    "heavier_candidate_check": null,
+    "selected": {
+      "name": "ridge_calendar_tax_days",
+      "algorithm": "ridge",
+      "features": "calendar_tax_days",
+      "hyperparameters": {
+        "alpha": 10.0
+      }
+    },
+    "selected_versus_references": {
+      "same_days_last_year": {
+        "skill_mae_overall": 0.261,
+        "mae_overall_minus_reference_90pct": [
+          "-58681.90",
+          "-22054.80"
+        ],
+        "skill_mae_30_day_total": -0.286,
+        "mae_30_day_total_minus_reference_90pct": [
+          "22029.55",
+          "108238.69"
+        ]
+      },
+      "mean_of_prior_years": {
+        "skill_mae_overall": 0.341,
+        "mae_overall_minus_reference_90pct": [
+          "-76056.14",
+          "-38422.87"
+        ],
+        "skill_mae_30_day_total": -0.472,
+        "mae_30_day_total_minus_reference_90pct": [
+          "49823.74",
+          "136491.47"
+        ]
+      }
+    },
+    "interval": {
+      "offsets_cents": {
+        "1": [
+          -14207051,
+          14710541
+        ],
+        "2": [
+          -14463450,
+          14710541
+        ],
+        "3": [
+          -14351469,
+          14710541
+        ],
+        "4": [
+          -14351469,
+          14710541
+        ],
+        "5_bd0": [
+          0,
+          0
+        ],
+        "5_bd1": [
+          -9208028,
+          14072108
+        ],
+        "5_bd2": [
+          -13946104,
+          14826167
+        ]
+      },
+      "coverage_on_development_in_sample": {
+        "by_group": [
+          0.799,
+          0.799,
+          0.797,
+          0.795,
+          0.826
+        ],
+        "overall": 0.803
+      },
+      "coverage_split_halves": {
+        "first_half_calibrates_second": {
+          "by_group": [
+            0.795,
+            0.784,
+            0.784,
+            0.78,
+            0.815
+          ],
+          "overall": 0.792
+        },
+        "second_half_calibrates_first": {
+          "by_group": [
+            0.795,
+            0.826,
+            0.807,
+            0.819,
+            0.838
+          ],
+          "overall": 0.817
+        },
+        "split_at_origin": "2024-09-16"
+      }
+    }
+  }
+}
