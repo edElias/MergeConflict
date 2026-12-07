@@ -291,6 +291,22 @@ simulated.
 `.gitattributes` turns off line-ending conversion for `data/simulation/`, `data/prepared/` and
 `data/models/cedar_hollow/`, whose files are checked by their byte hashes.
 
+## Combined cash forecast (MER-65, ML-03)
+
+`ml/combine.py` combines posted organization cash at a forecast origin, the commitments and
+expected inflows still open then (Planned or Expected; each counted once, in the week of its
+effective date), and the ML estimate, into five weekly ending balances over 30 days: one known
+only, one with the ML estimate. Overdue open records are listed but not added. It only reads
+data. `data/forecast/cedar_hollow/combined_forecast.json` is the saved forecast from
+2025-10-31 that the app reads (contract v1.0); its README documents the rules, the file format,
+the evidence on overdue records, and the limitations. The data is simulated.
+
+```powershell
+.venv\Scripts\python ml/combine.py
+.venv\Scripts\python ml/combine.py check
+.venv\Scripts\python -m unittest discover -s ml -p "test_*.py"
+```
+
 ## Edit planning records (PLAN-03)
 
 Each row on **Inflows & Commitments** has an **Edit** link that opens
