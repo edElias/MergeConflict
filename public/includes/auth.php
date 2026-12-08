@@ -9,7 +9,7 @@ if (empty($_SESSION['user_id'])) {
 }
 
 if (time() - ($_SESSION['last_activity'] ?? 0) > 600) {
-    header('Location: logout.php');
+    header('Location: logout.php?reason=idle');
     exit;
 }
 // DASH-06: A page redrawn in the background by live_refresh.js (it sends X-Live-Refresh) is not
