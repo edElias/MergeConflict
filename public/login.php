@@ -12,6 +12,9 @@ $message = null;
 if (isset($_GET['error'])) {
     // AUTH-01: keep the error non-specific (don't reveal which field was wrong).
     $message = ['danger', 'bi-exclamation-triangle', 'Invalid username or password.'];
+} elseif (isset($_GET['timed_out'])) {
+    // AUTH-06: signed out after 10 minutes of inactivity (idle.js or includes/auth.php).
+    $message = ['warning', 'bi-clock-history', 'You were signed out after 10 minutes of inactivity.'];
 } elseif (isset($_GET['logged_out'])) {
     $message = ['success', 'bi-check-circle', 'You have been logged out.'];
 } elseif (isset($_GET['expired'])) {
